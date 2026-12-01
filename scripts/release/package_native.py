@@ -103,9 +103,10 @@ class PackageIdentity:
         return f"{self.desktop_id}.desktop"
 
 
-STABLE_IDENTITY = PackageIdentity("NyaTerm", "com.kang.nyaterm", "NyaTerm", "nyaterm")
+# Bundle registration for the fork's stable and preview release channels.
+STABLE_IDENTITY = PackageIdentity("NyaTerm", "com.mzlalal.nyaterm", "NyaTerm", "nyaterm")
 PREVIEW_IDENTITY = PackageIdentity(
-    "NyaTerm Preview", "com.kang.nyaterm.preview", "NyaTermPreview", "nyaterm-preview"
+    "NyaTerm Preview", "com.mzlalal.nyaterm.preview", "NyaTermPreview", "nyaterm-preview"
 )
 
 # SemVer 2.0: prerelease numeric identifiers cannot have leading zeroes.

@@ -48,10 +48,11 @@ impl AppFlavor {
         }
     }
 
+    /// Supply the OS application identifier for this fork's release channel.
     pub fn application_identifier(self) -> &'static str {
         match self {
-            Self::Stable => "com.kang.nyaterm",
-            Self::Preview => "com.kang.nyaterm.preview",
+            Self::Stable => "com.mzlalal.nyaterm",
+            Self::Preview => "com.mzlalal.nyaterm.preview",
         }
     }
 
@@ -93,5 +94,18 @@ mod tests {
         }
         assert!(!AppFlavor::Preview.accepts_update(&Version::parse("3.0.0").unwrap()));
         assert!(!AppFlavor::Stable.accepts_update(&Version::parse("3.0.0-preview.1").unwrap()));
+    }
+
+    /// Keep the fork-specific identifier distinct between installed release channels.
+    #[test]
+    fn application_identifier_is_scoped_to_the_fork_and_release_channel() {
+        assert_eq!(
+            AppFlavor::Stable.application_identifier(),
+            "com.mzlalal.nyaterm"
+        );
+        assert_eq!(
+            AppFlavor::Preview.application_identifier(),
+            "com.mzlalal.nyaterm.preview"
+        );
     }
 }

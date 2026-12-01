@@ -14,4 +14,4 @@
 | [008 为远程文件浏览器侧栏增加快捷键](008-file-sidebar-shortcut.md) | 已实现 |
 | [009 快捷键设置支持清空绑定](009-clear-shortcut.md) | 已实现 |
 | [010 移除百度、阿里及有道翻译服务配置](010-trim-translators.md) | 已实现 |
-| [011 将安装包标识改为 com.mzlalal.nyaterm](011-package-identity.md) | 待办 |
+| [011 将安装包标识改为 com.mzlalal.nyaterm](011-package-identity.md) | 已实现，待实际安装升级测试 |

@@ -170,6 +170,8 @@ class PackageNativeTests(unittest.TestCase):
             )
 
     def test_semver_resolves_application_identity(self) -> None:
+        self.assertEqual(package_native.STABLE_IDENTITY.macos_identifier, "com.mzlalal.nyaterm")
+        self.assertEqual(package_native.PREVIEW_IDENTITY.macos_identifier, "com.mzlalal.nyaterm.preview")
         for version in ("2.0.0", "2.0.1", "2.1.0", "2.0.0+build-with-hyphen"):
             self.assertEqual(package_native.release_identity(version), package_native.STABLE_IDENTITY)
         for version in ("2.0.0-preview.1", "2.0.0-preview.2", "2.0.0-beta.1", "2.0.0-rc.1"):
