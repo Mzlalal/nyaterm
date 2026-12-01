@@ -75,6 +75,19 @@ pub(crate) enum NavItem {
 }
 
 impl NavItem {
+    /// Keep legacy IDs readable while excluding retired panels from the application.
+    pub(crate) fn is_available(self) -> bool {
+        !matches!(
+            self,
+            Self::Notes
+                | Self::NetworkTools
+                | Self::GpuMonitor
+                | Self::AscendNpuMonitor
+                | Self::Docker
+                | Self::Recording
+        )
+    }
+
     pub(crate) fn i18n_key(self) -> Option<&'static str> {
         Some(match self {
             NavItem::Connections => "panel.savedConnections",
@@ -405,7 +418,6 @@ impl Default for ActivityBarLayoutState {
         let mut layout = Self {
             left_top: vec![
                 "fileExplorer".to_string(),
-                "notes".to_string(),
                 "network".to_string(),
                 "securityAuth".to_string(),
             ],
@@ -420,21 +432,14 @@ impl Default for ActivityBarLayoutState {
                 "activeSessions".to_string(),
                 "commandHistory".to_string(),
                 "resourceMonitor".to_string(),
-                "gpuMonitor".to_string(),
-                "ascendNpuMonitor".to_string(),
                 "processManager".to_string(),
-                "dockerManager".to_string(),
             ],
-            right_bottom: vec![
-                "quickCmdBar".to_string(),
-                "serialSend".to_string(),
-                "recording".to_string(),
-                "lock".to_string(),
-            ],
+            right_bottom: vec!["quickCmdBar".to_string(), "lock".to_string()],
             hidden_items: nyaterm_core::models::settings::panel_visibility::default_hidden_items(),
             show_labels: false,
         };
         layout.ensure_host_tool_entries();
+        layout.remove_retired_entries();
         layout
     }
 }
@@ -452,8 +457,8 @@ impl ActivityBarLayoutState {
             show_labels: settings.ui_activity_bar_show_labels,
         };
         layout.ensure_plugin_entry();
-        layout.ensure_remote_monitor_entries();
         layout.ensure_host_tool_entries();
+        layout.remove_retired_entries();
         settings.ui_activity_bar_left_top = layout.left_top;
         settings.ui_activity_bar_left_bottom = layout.left_bottom;
         settings.ui_activity_bar_right_top = layout.right_top;
@@ -463,6 +468,7 @@ impl ActivityBarLayoutState {
             &mut settings.ui_left_open_panels,
             &mut settings.ui_right_open_panels,
         ] {
+            open.retain(|id| NavItem::from_persistence_id(id).is_none_or(NavItem::is_available));
             for id in open {
                 match id.as_str() {
                     "ports" => *id = "portsManager".into(),
@@ -471,6 +477,19 @@ impl ActivityBarLayoutState {
                 }
             }
         }
+    }
+
+    /// Strip known retired entries while retaining unknown IDs from newer configurations.
+    pub(crate) fn remove_retired_entries(&mut self) {
+        let available = |id: &String| match ActivityBarEntry::from_persistence_id(id) {
+            Some(ActivityBarEntry::Panel(item)) => item.is_available(),
+            Some(ActivityBarEntry::CommandSend | ActivityBarEntry::Recording) => false,
+            _ => true,
+        };
+        for zone in ActivityBarZone::all() {
+            self.zone_mut(zone).retain(available);
+        }
+        self.hidden_items.retain(available);
     }
 
     /// Optional tools need slots for customization, but introducing a missing
@@ -493,9 +512,8 @@ impl ActivityBarLayoutState {
             }
         }
         for (id, zone, anchor) in [
-            ("portsManager", ActivityBarZone::RightTop, "dockerManager"),
+            ("portsManager", ActivityBarZone::RightTop, "processManager"),
             ("servicesManager", ActivityBarZone::RightTop, "portsManager"),
-            ("networktools", ActivityBarZone::LeftTop, "network"),
         ] {
             if self.find_entry(id).is_some() {
                 continue;
@@ -508,31 +526,6 @@ impl ActivityBarLayoutState {
                 .unwrap_or(entries.len());
             entries.insert(insert_at, id.into());
             self.hide_entry(id);
-        }
-    }
-
-    /// Older store defaults omitted accelerator slots entirely. Restore only
-    /// those missing slots, retaining unknown ids and all saved visibility.
-    pub(crate) fn ensure_remote_monitor_entries(&mut self) {
-        for (id, anchor) in [
-            ("gpuMonitor", "resourceMonitor"),
-            ("ascendNpuMonitor", "gpuMonitor"),
-        ] {
-            if self.find_entry(id).is_some() {
-                continue;
-            }
-            let insert_at = self
-                .right_top
-                .iter()
-                .position(|entry| entry == anchor)
-                .map(|index| index + 1)
-                .or_else(|| {
-                    self.right_top
-                        .iter()
-                        .position(|entry| entry == "processManager")
-                })
-                .unwrap_or(self.right_top.len());
-            self.right_top.insert(insert_at, id.into());
         }
     }
 
@@ -900,11 +893,8 @@ mod tests {
             ActivityBarEntry::from_persistence_id("ascendNpuMonitor"),
             Some(ActivityBarEntry::Panel(NavItem::AscendNpuMonitor))
         );
-        assert_eq!(layout.side_for_entry("gpuMonitor"), Some(PanelSide::Right));
-        assert_eq!(
-            layout.side_for_entry("ascendNpuMonitor"),
-            Some(PanelSide::Right)
-        );
+        assert_eq!(layout.side_for_entry("gpuMonitor"), None);
+        assert_eq!(layout.side_for_entry("ascendNpuMonitor"), None);
         assert_eq!(
             layout
                 .right_top
@@ -917,10 +907,7 @@ mod tests {
                 "activeSessions",
                 "commandHistory",
                 "resourceMonitor",
-                "gpuMonitor",
-                "ascendNpuMonitor",
                 "processManager",
-                "dockerManager",
                 "portsManager",
                 "servicesManager",
             ]
@@ -945,17 +932,8 @@ mod tests {
         assert!(NavItem::NetworkTools.is_left_panel());
         assert!(!NavItem::NetworkTools.is_right_panel());
         let layout = ActivityBarLayoutState::default();
-        assert_eq!(
-            layout.left_top,
-            [
-                "fileExplorer",
-                "notes",
-                "network",
-                "networktools",
-                "securityAuth"
-            ]
-        );
-        assert!(layout.is_hidden("networktools"));
+        assert_eq!(layout.left_top, ["fileExplorer", "network", "securityAuth"]);
+        assert!(!layout.is_hidden("networktools"));
     }
 
     #[test]
@@ -1003,15 +981,12 @@ mod tests {
         // First visible panel now skips the hidden entry.
         assert_eq!(
             layout.first_panel_on_side(PanelSide::Left),
-            Some(NavItem::Notes)
+            Some(NavItem::Tunnels)
         );
         assert_eq!(
             layout.hidden_entries_ordered(),
             vec![
                 "fileExplorer".to_string(),
-                "networktools".to_string(),
-                "gpuMonitor".to_string(),
-                "ascendNpuMonitor".to_string(),
                 "portsManager".to_string(),
                 "servicesManager".to_string()
             ]
@@ -1030,22 +1005,19 @@ mod tests {
     }
 
     #[test]
-    fn missing_monitor_slots_are_restored_without_moving_existing_or_unknown_entries() {
+    fn retired_panel_slots_are_removed_without_moving_unknown_entries() {
         let mut layout = ActivityBarLayoutState {
             left_top: vec!["gpuMonitor".into(), "future".into()],
             right_top: vec!["resourceMonitor".into(), "processManager".into()],
             hidden_items: vec!["futureHidden".into(), "gpuMonitor".into()],
             ..ActivityBarLayoutState::default()
         };
-        layout.ensure_remote_monitor_entries();
-        assert_eq!(layout.left_top, ["gpuMonitor", "future"]);
-        assert_eq!(
-            layout.right_top,
-            ["resourceMonitor", "ascendNpuMonitor", "processManager"]
-        );
-        assert_eq!(layout.hidden_items, ["futureHidden", "gpuMonitor"]);
+        layout.remove_retired_entries();
+        assert_eq!(layout.left_top, ["future"]);
+        assert_eq!(layout.right_top, ["resourceMonitor", "processManager"]);
+        assert_eq!(layout.hidden_items, ["futureHidden"]);
         let before = layout.clone();
-        layout.ensure_remote_monitor_entries();
+        layout.remove_retired_entries();
         assert_eq!(layout, before);
     }
 
@@ -1107,36 +1079,20 @@ mod tests {
         layout.ensure_host_tool_entries();
         assert_eq!(
             layout.right_top,
-            ["dockerManager", "portsManager", "servicesManager", "after"]
+            ["dockerManager", "after", "portsManager", "servicesManager"]
         );
-        assert_eq!(
-            layout.left_top,
-            ["network", "networktools", "securityAuth", "futureEntry"]
-        );
+        assert_eq!(layout.left_top, ["network", "securityAuth", "futureEntry"]);
         assert_eq!(
             layout.hidden_items,
-            [
-                "futureEntry",
-                "portsManager",
-                "servicesManager",
-                "networktools"
-            ]
+            ["futureEntry", "portsManager", "servicesManager"]
         );
         assert!(layout.show_entry("portsManager"));
         layout.right_top.retain(|id| id != "portsManager");
         layout.left_top.insert(0, "portsManager".into());
-        assert!(layout.show_entry("networktools"));
-        layout.left_top.retain(|id| id != "networktools");
-        layout.right_top.insert(0, "networktools".into());
         let saved = layout.clone();
         layout.ensure_host_tool_entries();
         assert_eq!(layout, saved);
         assert!(!layout.is_hidden("portsManager"));
-        assert!(!layout.is_hidden("networktools"));
-        assert_eq!(
-            layout.side_for_entry("networktools"),
-            Some(PanelSide::Right)
-        );
         assert!(layout.is_hidden("servicesManager"));
     }
 
@@ -1151,16 +1107,10 @@ mod tests {
             show_labels: false,
         };
         layout.ensure_host_tool_entries();
-        assert_eq!(
-            layout.left_top,
-            ["portsManager", "futureEntry", "networktools"]
-        );
+        assert_eq!(layout.left_top, ["portsManager", "futureEntry"]);
         assert_eq!(layout.right_bottom, ["servicesManager"]);
         assert!(layout.right_top.is_empty());
-        assert_eq!(
-            layout.hidden_items,
-            ["servicesManager", "futureEntry", "networktools"]
-        );
+        assert_eq!(layout.hidden_items, ["servicesManager", "futureEntry"]);
         let saved = layout.clone();
         layout.ensure_host_tool_entries();
         assert_eq!(layout, saved);
@@ -1178,11 +1128,8 @@ mod tests {
         };
         layout.ensure_host_tool_entries();
         assert_eq!(layout.right_top, ["portsManager", "servicesManager"]);
-        assert_eq!(layout.left_top, ["networktools"]);
-        assert_eq!(
-            layout.hidden_items,
-            ["portsManager", "servicesManager", "networktools"]
-        );
+        assert!(layout.left_top.is_empty());
+        assert_eq!(layout.hidden_items, ["portsManager", "servicesManager"]);
         assert_eq!(layout.first_panel_on_side(PanelSide::Left), None);
         assert_eq!(layout.first_panel_on_side(PanelSide::Right), None);
     }

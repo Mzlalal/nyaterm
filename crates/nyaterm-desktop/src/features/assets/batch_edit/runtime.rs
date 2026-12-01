@@ -655,12 +655,6 @@ impl NyaTermApp {
                 options::vnc_scale_select_options(&selected_value(BatchFieldKey::VncScaleMode)),
             ),
             (
-                BatchFieldKey::RecordingMode,
-                options::recording_mode_select_options(&selected_value(
-                    BatchFieldKey::RecordingMode,
-                )),
-            ),
-            (
                 BatchFieldKey::SerialPort,
                 options::serial_port_select_options(
                     self.connection_state.serial_ports(),

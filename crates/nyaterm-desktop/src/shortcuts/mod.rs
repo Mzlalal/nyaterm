@@ -30,7 +30,6 @@ pub(crate) enum ShortcutId {
     TerminalLocalMode,
     ManageSyncGroups,
     ShowCommandSuggestions,
-    ToggleRecording,
     NewSession,
     OpenNewSessionMenu,
     TemporarySshLink,
@@ -80,7 +79,6 @@ impl ShortcutId {
             Self::TerminalLocalMode => "terminal.localMode",
             Self::ManageSyncGroups => "terminal.manageSyncGroups",
             Self::ShowCommandSuggestions => "terminal.showCommandSuggestions",
-            Self::ToggleRecording => "terminal.recording.toggle",
             Self::NewSession => "tab.newSession",
             Self::OpenNewSessionMenu => "tab.openNewSessionMenu",
             Self::TemporarySshLink => "tab.temporarySshLink",
@@ -387,7 +385,7 @@ macro_rules! shortcut {
     };
 }
 
-pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
+pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 44] = [
     shortcut!(
         TerminalCopy,
         Terminal,
@@ -530,17 +528,6 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "alt+r",
         Supported,
         "Shows recent history and pinned quick commands."
-    ),
-    shortcut!(
-        ToggleRecording,
-        Terminal,
-        "settings.shortcutLabels.toggleSessionRecording",
-        Workspace,
-        ShortcutKind::Direct,
-        "ctrl+alt+r",
-        "meta+alt+r",
-        Supported,
-        "Starts or stops transcript recording."
     ),
     shortcut!(
         NewSession,
@@ -1219,7 +1206,6 @@ fn binding_for_action(
         ShortcutId::TerminalLocalMode => binding!(TerminalLocalMode),
         ShortcutId::ManageSyncGroups => binding!(ManageSyncGroups),
         ShortcutId::ShowCommandSuggestions => binding!(ShowCommandSuggestions),
-        ShortcutId::ToggleRecording => binding!(ToggleRecording),
         ShortcutId::NewSession => binding!(NewSession),
         ShortcutId::OpenNewSessionMenu => binding!(OpenNewSessionMenu),
         ShortcutId::TemporarySshLink => binding!(TemporarySshLink),
@@ -1522,7 +1508,7 @@ mod tests {
 
     #[test]
     fn registry_is_complete_unique_and_has_valid_platform_defaults() {
-        assert_eq!(SHORTCUT_REGISTRY.len(), 45);
+        assert_eq!(SHORTCUT_REGISTRY.len(), 44);
         let mut ids = HashSet::new();
         for definition in SHORTCUT_REGISTRY {
             assert!(ids.insert(definition.id));
@@ -1680,16 +1666,6 @@ mod tests {
 
     #[test]
     fn tauri_aligned_defaults_are_platform_specific() {
-        let recording = SHORTCUT_REGISTRY
-            .iter()
-            .find(|item| item.id == ShortcutId::ToggleRecording)
-            .unwrap();
-        assert_eq!(
-            recording
-                .default_binding_for(ShortcutPlatform::Windows)
-                .canonical(),
-            "ctrl+alt+r"
-        );
         let close = SHORTCUT_REGISTRY
             .iter()
             .find(|item| item.id == ShortcutId::CloseTab)

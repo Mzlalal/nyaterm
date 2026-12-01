@@ -30,7 +30,10 @@ impl SettingsPanel {
     ) -> AnyElement {
         let palette = self.theme_palette();
         let mut rows = div().flex().flex_col().gap_3();
-        for category in CloudSyncCategory::ALL {
+        for category in CloudSyncCategory::ALL
+            .into_iter()
+            .filter(|category| *category != CloudSyncCategory::Notes)
+        {
             rows = rows.child(settings_form_row(
                 palette,
                 label(category),

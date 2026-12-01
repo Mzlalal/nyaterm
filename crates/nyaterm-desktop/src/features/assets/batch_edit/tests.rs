@@ -166,6 +166,7 @@ fn protocol_counts_deduplicate_nonadjacent_protocols() {
     );
 }
 
+/// Checks that each exposed enum choice can be converted to a connection patch.
 #[test]
 fn selectable_enum_values_are_accepted_by_the_patch_builder() {
     use super::options;
@@ -190,10 +191,6 @@ fn selectable_enum_values_are_accepted_by_the_patch_builder() {
         (
             BatchFieldKey::FlowControl,
             options::flow_control_select_options(""),
-        ),
-        (
-            BatchFieldKey::RecordingMode,
-            options::recording_mode_select_options(""),
         ),
     ] {
         for option in options {

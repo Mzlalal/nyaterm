@@ -70,7 +70,11 @@ impl NyaTermApp {
         self.open_settings_workspace_tab(cx);
     }
 
+    /// Open or toggle a supported navigation panel.
     pub(in crate::features) fn open_panel(&mut self, item: NavItem, cx: &mut Context<Self>) {
+        if !item.is_available() {
+            return;
+        }
         if item == NavItem::Transfers {
             self.note_file_manager_manual_sidebar_open();
         }
@@ -79,10 +83,6 @@ impl NyaTermApp {
         if item == NavItem::Settings || item.opens_settings() {
             self.open_page(NavItem::Settings, cx);
             return;
-        }
-
-        if item == NavItem::Notes {
-            self.load_notes_if_needed(cx);
         }
 
         if self.shell.panel_is_floating()
@@ -146,7 +146,11 @@ impl NyaTermApp {
         self.flush_transfer_panel_snapshot(cx);
     }
 
+    /// Reveal a supported panel without toggling an already open one.
     pub(in crate::features) fn ensure_panel_open(&mut self, item: NavItem, cx: &mut Context<Self>) {
+        if !item.is_available() {
+            return;
+        }
         let browser_was_visible = self.transfer_browser_is_visible();
         if self.shell.panel_is_floating()
             && let Some(side) = self.panel_side_for_item(item)

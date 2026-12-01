@@ -69,7 +69,6 @@ impl NyaTermApp {
             tab_placement,
             insert_index,
         );
-        self.queue_auto_recording(session_id);
         self.session.claim_session_events(session_id);
         self.finish_session_registration(session_id, encoding, is_terminal);
         if let Some(placement) = tab_placement {
@@ -105,7 +104,6 @@ impl NyaTermApp {
         let encoding = metadata.launch_config.encoding().map(ToOwned::to_owned);
         self.session
             .prepare_provisional_reconnect(session_id, metadata);
-        self.queue_auto_recording(session_id);
         self.session.claim_session_events(session_id);
         self.sync_session_event_bridge_config();
         if let Some(encoding) = encoding {

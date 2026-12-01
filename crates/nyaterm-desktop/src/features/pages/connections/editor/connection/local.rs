@@ -15,7 +15,7 @@ use super::super::super::list::{
     ConnectionEditorRenderContext, connection_editor_select, editor_field,
 };
 
-use super::{ConnectionEditorSectionContext, recording::connection_editor_recording_section};
+use super::ConnectionEditorSectionContext;
 
 pub(super) fn connection_editor_local_section(
     section: ConnectionEditorSectionContext<'_>,
@@ -210,7 +210,6 @@ fn local_terminal(
                                 );
                             })),
                     ),
-            )
-            .child(connection_editor_recording_section(section, cx)),
+            ),
     )
 }

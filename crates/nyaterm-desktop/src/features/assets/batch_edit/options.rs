@@ -4,8 +4,8 @@ use crate::features::pages::connections::editor::connection::options;
 use crate::features::pages::connections::list::ConnectionEditorChoice;
 use gpui::SharedString;
 use nyaterm_core::{
-    ConnectionBatchKind, Group, OtpEntry, ProxyConfig, RecordingMode, SavedConnection,
-    SavedPassword, SshAgentEndpoint, SshAgentForwardingPolicy, SshKey,
+    ConnectionBatchKind, Group, OtpEntry, ProxyConfig, SavedConnection, SavedPassword,
+    SshAgentEndpoint, SshAgentForwardingPolicy, SshKey,
 };
 use nyaterm_ui::NyaSelectOption;
 use nyaterm_ui::icons::{CONNECTION_ICON_OPTIONS, DEFAULT_CONNECTION_ICON};
@@ -232,15 +232,6 @@ pub(super) fn rdp_audio_select_options(selected: &str) -> Vec<NyaSelectOption> {
 
 pub(super) fn vnc_scale_select_options(selected: &str) -> Vec<NyaSelectOption> {
     choice_options(options::vnc_scale_choices(selected))
-}
-
-pub(super) fn recording_mode_select_options(selected: &str) -> Vec<NyaSelectOption> {
-    let mode = if selected == "raw" {
-        RecordingMode::Raw
-    } else {
-        RecordingMode::Transcript
-    };
-    choice_options(options::recording_mode_choices(mode))
 }
 
 pub(super) fn serial_port_select_options(

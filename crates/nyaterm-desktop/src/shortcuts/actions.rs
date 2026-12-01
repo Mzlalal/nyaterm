@@ -19,7 +19,6 @@ actions!(
         TerminalLocalMode,
         ManageSyncGroups,
         ShowCommandSuggestions,
-        ToggleRecording,
         NewSession,
         OpenNewSessionMenu,
         TemporarySshLink,

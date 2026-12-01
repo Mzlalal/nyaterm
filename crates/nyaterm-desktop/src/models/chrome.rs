@@ -12,21 +12,13 @@ pub(crate) enum HeaderStatusMode {
 }
 
 impl HeaderStatusMode {
-    pub(crate) const ALL: [Self; 6] = [
-        Self::Session,
-        Self::Resources,
-        Self::Host,
-        Self::DateTime,
-        Self::Gpu,
-        Self::Npu,
-    ];
+    /// Status modes offered by the fork. Legacy accelerator modes resolve to the session.
+    pub(crate) const ALL: [Self; 4] = [Self::Session, Self::Resources, Self::Host, Self::DateTime];
 
     pub(crate) fn from_setting(value: &str) -> Self {
         match value.trim() {
             "resources" => Self::Resources,
             "host" => Self::Host,
-            "gpu" => Self::Gpu,
-            "npu" => Self::Npu,
             "datetime" => Self::DateTime,
             _ => Self::Session,
         }

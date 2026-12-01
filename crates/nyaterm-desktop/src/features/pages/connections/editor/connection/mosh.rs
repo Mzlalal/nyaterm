@@ -88,9 +88,6 @@ pub(super) fn terminal(
             cx.listener(|app, _, _, cx| {
                 app.toggle_connection_editor_flag(ConnectionEditorToggle::DynamicTabTitle, cx)
             }),
-        ))
-        .child(super::recording::connection_editor_recording_section(
-            section, cx,
         ));
     if section.editor.defaults_mode {
         panel = panel.child(settings(section, cx));

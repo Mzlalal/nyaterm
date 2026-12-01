@@ -27,7 +27,7 @@ use super::super::super::list::{
     forwarding_endpoint_editor_field, required,
 };
 
-use super::{ConnectionEditorSectionContext, recording::connection_editor_recording_section};
+use super::ConnectionEditorSectionContext;
 
 pub(super) struct SshConnectionSectionLabels {
     pub(super) otp: String,
@@ -1287,8 +1287,7 @@ fn ssh_terminal(
                             cx,
                         );
                     }),
-                ))
-                .child(connection_editor_recording_section(section, cx)),
+                )),
         ))
         .child(ssh_advanced_content(
             palette,

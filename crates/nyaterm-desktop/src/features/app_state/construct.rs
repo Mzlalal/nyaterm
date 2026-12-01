@@ -159,7 +159,7 @@ impl NyaTermApp {
         let quick_cmd_height = settings.ui_quick_cmd_height as f32;
         let serial_send_height = settings.ui_serial_send_height as f32;
         ActivityBarLayoutState::complete_settings_layout(&mut settings);
-        let mut activity_bar_layout = ActivityBarLayoutState {
+        let activity_bar_layout = ActivityBarLayoutState {
             left_top: settings.ui_activity_bar_left_top.clone(),
             left_bottom: settings.ui_activity_bar_left_bottom.clone(),
             right_top: settings.ui_activity_bar_right_top.clone(),
@@ -167,14 +167,6 @@ impl NyaTermApp {
             hidden_items: settings.ui_activity_bar_hidden_items.clone(),
             show_labels: settings.ui_activity_bar_show_labels,
         };
-        activity_bar_layout.ensure_plugin_entry();
-        activity_bar_layout.ensure_remote_monitor_entries();
-        activity_bar_layout.ensure_host_tool_entries();
-        settings.ui_activity_bar_left_top = activity_bar_layout.left_top.clone();
-        settings.ui_activity_bar_right_bottom = activity_bar_layout.right_bottom.clone();
-        settings.ui_activity_bar_hidden_items = activity_bar_layout.hidden_items.clone();
-        settings.ui_activity_bar_right_top = activity_bar_layout.right_top.clone();
-        settings.ui_activity_bar_left_bottom = activity_bar_layout.left_bottom.clone();
         let quick_view_mode =
             quick_command_view_mode_from_setting(&settings.ui_quick_cmd_view_mode);
         let mut left_open_panels = settings.ui_left_open_panels.clone();
@@ -482,9 +474,9 @@ impl NyaTermApp {
             shell: ShellFeatureState::new(ShellFeatureInit {
                 status: "idle".to_string(),
                 selected_nav,
-                bottom_panel_mode: if settings.ui_serial_send_visible {
-                    BottomPanelMode::CommandSend
-                } else if quick_view_mode.is_bottom_panel() && settings.ui_quick_cmd_visible {
+                bottom_panel_mode: if quick_view_mode.is_bottom_panel()
+                    && settings.ui_quick_cmd_visible
+                {
                     BottomPanelMode::QuickCommands
                 } else {
                     BottomPanelMode::Hidden

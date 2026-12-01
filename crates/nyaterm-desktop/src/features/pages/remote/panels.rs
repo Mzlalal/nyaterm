@@ -476,9 +476,8 @@ impl NyaTermApp {
             RemoteMonitorKind::Stats => {
                 shown || self.header_status_needs_stats() || self.connection_icon_probe_needed()
             }
-            RemoteMonitorKind::Gpu => shown || self.header_status_needs_gpu(),
-            RemoteMonitorKind::Npu => shown || self.header_status_needs_npu(),
-            RemoteMonitorKind::Processes | RemoteMonitorKind::Docker => shown,
+            RemoteMonitorKind::Processes => shown,
+            RemoteMonitorKind::Gpu | RemoteMonitorKind::Npu | RemoteMonitorKind::Docker => false,
         }
     }
 
@@ -1171,8 +1170,8 @@ mod tests {
     fn the_shell_panel_dispatch_renders_the_entity() {
         assert_eq!(
             painted_remote_panels(crate::models::NavItem::GpuMonitor),
-            (true, false),
-            "opening the GPU panel must paint the GPU entity and not the process one"
+            (false, false),
+            "the retired GPU panel must not paint"
         );
         assert_eq!(
             painted_remote_panels(crate::models::NavItem::Processes),
@@ -1343,14 +1342,8 @@ mod tests {
                     crate::models::HeaderStatusMode::Host,
                     Some(RemoteMonitorKind::Stats),
                 ),
-                (
-                    crate::models::HeaderStatusMode::Gpu,
-                    Some(RemoteMonitorKind::Gpu),
-                ),
-                (
-                    crate::models::HeaderStatusMode::Npu,
-                    Some(RemoteMonitorKind::Npu),
-                ),
+                (crate::models::HeaderStatusMode::Gpu, None),
+                (crate::models::HeaderStatusMode::Npu, None),
             ] {
                 let mut summary = app.settings.summary().clone();
                 summary.ui_header_status_visible = true;
@@ -1388,43 +1381,43 @@ mod tests {
         let app = app(&mut cx, test_dir.path());
         activate_ssh_session(&app, &mut cx);
         cx.update_entity(&app, |app, cx| {
-            for kind in RemoteMonitorKind::ALL {
+            for kind in [RemoteMonitorKind::Stats, RemoteMonitorKind::Processes] {
                 app.open_or_toggle_panel(kind.nav_item(), cx);
                 assert!(app.remote_monitor_demand(kind));
                 app.open_or_toggle_panel(kind.nav_item(), cx);
                 assert!(!app.remote_monitor_demand(kind));
                 assert!(!app.refresh_remote_monitor_if_due(kind, cx));
             }
-            app.show_activity_entry("gpuMonitor".into(), cx);
-            app.move_activity_entry("gpuMonitor".into(), ActivityBarZone::LeftTop, None, cx);
-            app.open_or_toggle_panel(NavItem::GpuMonitor, cx);
-            assert!(app.panel_is_rendered(NavItem::GpuMonitor));
+            app.show_activity_entry("processManager".into(), cx);
+            app.move_activity_entry("processManager".into(), ActivityBarZone::LeftTop, None, cx);
+            app.open_or_toggle_panel(NavItem::Processes, cx);
+            assert!(app.panel_is_rendered(NavItem::Processes));
             app.toggle_left_sidebar(cx);
-            assert!(!app.panel_is_rendered(NavItem::GpuMonitor));
+            assert!(!app.panel_is_rendered(NavItem::Processes));
             app.toggle_left_sidebar(cx);
-            app.ensure_panel_in_stack(NavItem::GpuMonitor, cx);
-            assert!(app.panel_is_rendered(NavItem::GpuMonitor));
+            app.ensure_panel_in_stack(NavItem::Processes, cx);
+            assert!(app.panel_is_rendered(NavItem::Processes));
             app.open_page(NavItem::Settings, cx);
             assert!(
-                app.panel_is_rendered(NavItem::GpuMonitor),
+                app.panel_is_rendered(NavItem::Processes),
                 "settings is a tab now and must not hide the side panels"
             );
             if !cfg!(target_os = "macos") {
                 app.shell.set_viewport_size_for_test((600., 800.));
                 app.shell.close_mobile_panels();
-                assert!(!app.panel_is_rendered(NavItem::GpuMonitor));
+                assert!(!app.panel_is_rendered(NavItem::Processes));
                 app.toggle_mobile_left_drawer(cx);
-                assert!(app.panel_is_rendered(NavItem::GpuMonitor));
+                assert!(app.panel_is_rendered(NavItem::Processes));
             }
             app.set_panel_open_mode(PanelOpenMode::Floating, cx);
-            app.open_or_toggle_panel(NavItem::GpuMonitor, cx);
+            app.open_or_toggle_panel(NavItem::Processes, cx);
             assert_eq!(
                 app.shell.floating_panel(PanelSide::Left),
-                Some(NavItem::GpuMonitor)
+                Some(NavItem::Processes)
             );
-            assert!(app.panel_is_rendered(NavItem::GpuMonitor));
-            app.open_or_toggle_panel(NavItem::GpuMonitor, cx);
-            assert!(!app.panel_is_rendered(NavItem::GpuMonitor));
+            assert!(app.panel_is_rendered(NavItem::Processes));
+            app.open_or_toggle_panel(NavItem::Processes, cx);
+            assert!(!app.panel_is_rendered(NavItem::Processes));
         });
     }
 
@@ -1439,7 +1432,7 @@ mod tests {
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = app(&mut cx, test_dir.path());
         cx.update_entity(&app, |app, cx| {
-            app.open_or_toggle_panel(crate::models::NavItem::GpuMonitor, cx);
+            app.open_or_toggle_panel(crate::models::NavItem::Processes, cx);
             app.sync_remote_panel_demand(cx);
         });
         assert_eq!(
@@ -1450,7 +1443,7 @@ mod tests {
 
         activate_ssh_session(&app, &mut cx);
         cx.update_entity(&app, |app, cx| app.sync_remote_panel_demand(cx));
-        assert_eq!(polling(&app, &mut cx), vec![RemoteMonitorKind::Gpu]);
+        assert_eq!(polling(&app, &mut cx), vec![RemoteMonitorKind::Processes]);
     }
 
     /// Closing the panel must drop the clock, not merely mark it unwanted.
@@ -1466,15 +1459,15 @@ mod tests {
         let app = app(&mut cx, test_dir.path());
         activate_ssh_session(&app, &mut cx);
         cx.update_entity(&app, |app, cx| {
-            app.open_or_toggle_panel(crate::models::NavItem::GpuMonitor, cx);
+            app.open_or_toggle_panel(crate::models::NavItem::Processes, cx);
             app.sync_remote_panel_demand(cx);
         });
-        assert_eq!(polling(&app, &mut cx), vec![RemoteMonitorKind::Gpu]);
+        assert_eq!(polling(&app, &mut cx), vec![RemoteMonitorKind::Processes]);
 
         cx.update_entity(&app, |app, cx| {
             // Toggling the same panel again closes it, which is what the activity bar
             // does.
-            app.open_or_toggle_panel(crate::models::NavItem::GpuMonitor, cx);
+            app.open_or_toggle_panel(crate::models::NavItem::Processes, cx);
             app.sync_remote_panel_demand(cx);
         });
         assert!(polling(&app, &mut cx).is_empty());
@@ -1523,19 +1516,26 @@ mod tests {
         assert!(polling(&app, &mut cx).is_empty());
     }
 
-    /// Hidden entries remain usable through explicit panel management.
+    /// Retired monitors cannot be opened or activate their polling clocks.
     #[test]
-    fn a_hidden_entry_does_not_disable_its_explicitly_opened_panel() {
+    fn retired_panels_never_request_polling() {
         let test_dir = TestConfigDir::new("nyaterm-remote-panels");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = app(&mut cx, test_dir.path());
         activate_ssh_session(&app, &mut cx);
         cx.update_entity(&app, |app, cx| {
-            app.open_or_toggle_panel(crate::models::NavItem::GpuMonitor, cx);
+            for item in [
+                crate::models::NavItem::GpuMonitor,
+                crate::models::NavItem::AscendNpuMonitor,
+                crate::models::NavItem::Docker,
+            ] {
+                app.open_or_toggle_panel(item, cx);
+                assert!(!app.panel_is_rendered(item));
+            }
             app.sync_remote_panel_demand(cx);
         });
-        assert_eq!(polling(&app, &mut cx), vec![RemoteMonitorKind::Gpu]);
+        assert_eq!(polling(&app, &mut cx), Vec::new());
     }
 
     /// A paint must arm the clock, with nothing calling the reconcile by hand.
@@ -1556,7 +1556,7 @@ mod tests {
         activate_ssh_session(&app, &mut cx);
         cx.update_entity(&app, |app, cx| {
             app.sync_component_theme(cx);
-            app.open_or_toggle_panel(crate::models::NavItem::GpuMonitor, cx);
+            app.open_or_toggle_panel(crate::models::NavItem::Processes, cx);
         });
         assert_eq!(
             polling(&app, &mut cx),
@@ -1583,8 +1583,8 @@ mod tests {
         });
         assert_eq!(
             armed,
-            vec![RemoteMonitorKind::Gpu],
-            "a paint arms only the visible GPU panel"
+            vec![RemoteMonitorKind::Processes],
+            "a paint arms only the visible process panel"
         );
     }
     #[test]
@@ -1640,7 +1640,7 @@ mod tests {
             assert!(!app.remote_ops.docker_is_pending());
             app.session.select_active_session("remote-panel-test");
             app.sync_remote_panel_demand(cx);
-            assert!(app.remote_panels.entity(RemoteMonitorKind::Npu).read(cx).is_polling());
+            assert!(app.remote_panels.entity(RemoteMonitorKind::Processes).read(cx).is_polling());
             app.session.select_active_session("compatible-panel-test");
             app.sync_remote_panel_demand(cx);
             for kind in ALL_KINDS {
@@ -1905,73 +1905,23 @@ mod isolation_tests {
 
     /// Typing in the GPU search field invalidates the GPU panel and nothing else.
     ///
-    /// The panel holds the field's `Entity<NyaInputState>` from its snapshot, so reading
-    /// it during render makes the panel a dependent of that entity -- which is the wanted
-    /// direction of coupling. No app render is involved.
-    #[test]
-    fn typing_in_the_gpu_search_invalidates_only_that_panel() {
-        let test_dir = TestConfigDir::new("nyaterm-panel-isolation");
-        let mut cx = TestAppContext::single();
-        let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
-        // The GPU panel has to be the one on screen for its search field to be built.
-        vcx.update(|window, cx| {
-            app.update(cx, |app, cx| {
-                app.open_or_toggle_panel(NavItem::GpuMonitor, cx);
-                app.flush_remote_panel_snapshots(cx);
-            });
-            _ = window.draw(cx);
-        });
-        vcx.run_until_parked();
-
-        let before = vcx.update(|_, cx| paints(&app, cx));
-        vcx.update(|window, cx| {
-            app.update(cx, |app, cx| {
-                // What the field's subscription does on a keystroke.
-                app.remote_ops.apply_gpu_search("py".to_string());
-                app.flush_remote_panel_snapshots(cx);
-            });
-            _ = window.draw(cx);
-        });
-        vcx.run_until_parked();
-        let after = vcx.update(|_, cx| paints(&app, cx));
-
-        assert!(
-            after[1] > before[1],
-            "the GPU panel must re-render for its own search change"
-        );
-        assert_eq!(
-            (after[0], after[2]),
-            (before[0], before[2]),
-            "and the other two must not"
-        );
-    }
-
-    /// A remote search subscription must publish its panel snapshot after the input event.
+    /// A Processes search input publishes its snapshot after the input event.
     #[test]
     fn remote_search_input_reaches_its_snapshot_after_the_subscription_runs() {
         let test_dir = TestConfigDir::new("nyaterm-panel-isolation");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let (app, vcx) = hosted(&mut cx, test_dir.path());
-        vcx.update(|window, cx| {
-            app.update(cx, |app, cx| {
-                app.open_or_toggle_panel(NavItem::GpuMonitor, cx);
-                app.flush_remote_panel_snapshots(cx);
-            });
-            _ = window.draw(cx);
-        });
-        vcx.run_until_parked();
+        let (app, vcx) = hosted_processes(&mut cx, test_dir.path());
 
         let field = vcx.update(|_, cx| {
             app.read(cx)
-                .existing_text_input("remote.gpu.filter")
-                .expect("the GPU panel should own its search field")
+                .existing_text_input("remote.process.filter")
+                .expect("the Processes panel should own its search field")
         });
         let before = vcx.update(|_, cx| {
             app.read(cx)
                 .remote_panels
-                .entity(RemoteMonitorKind::Gpu)
+                .entity(RemoteMonitorKind::Processes)
                 .read(cx)
                 .snapshot_revision()
         });
@@ -1983,7 +1933,7 @@ mod isolation_tests {
             assert_eq!(
                 app.read(cx)
                     .remote_panels
-                    .entity(RemoteMonitorKind::Gpu)
+                    .entity(RemoteMonitorKind::Processes)
                     .read(cx)
                     .snapshot_revision(),
                 before,
@@ -1995,7 +1945,7 @@ mod isolation_tests {
         let after = vcx.update(|_, cx| {
             app.read(cx)
                 .remote_panels
-                .entity(RemoteMonitorKind::Gpu)
+                .entity(RemoteMonitorKind::Processes)
                 .read(cx)
                 .snapshot_revision()
         });
@@ -2452,6 +2402,26 @@ mod isolation_tests {
     }
 
     /// Open the Docker panel on an SSH session, with an overview, and settle.
+    struct DockerHost {
+        panel: gpui::AnyView,
+    }
+
+    impl Render for DockerHost {
+        /// Paints the retained component directly in the test window.
+        fn render(
+            &mut self,
+            _window: &mut gpui::Window,
+            _cx: &mut gpui::Context<Self>,
+        ) -> impl IntoElement {
+            div().size_full().child(
+                self.panel
+                    .clone()
+                    .cached(crate::features::layout::cached_panel_style()),
+            )
+        }
+    }
+
+    /// Mounts the retained Docker component without enabling an application entry.
     fn hosted_docker<'a>(
         cx: &'a mut TestAppContext,
         root: &Path,
@@ -2473,12 +2443,13 @@ mod isolation_tests {
                 },
             );
             app.activate_session_id("ssh-a", cx);
-            app.open_or_toggle_panel(NavItem::Docker, cx);
             app.remote_ops.apply_docker_overview(docker_overview(3));
             app.flush_remote_panel_snapshots(cx);
         });
-        let host_app = app.clone();
-        let (_, vcx) = cx.add_window_view(move |_, _| AppHost { app: host_app });
+        let panel = cx.update_entity(&app, |app, _| {
+            gpui::AnyView::from(app.remote_panels.entity(RemoteMonitorKind::Docker).clone())
+        });
+        let (_, vcx) = cx.add_window_view(move |_, _| DockerHost { panel });
         let vcx: &mut VisualTestContext = vcx;
         vcx.run_until_parked();
         for _ in 0..3 {

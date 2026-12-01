@@ -9,6 +9,7 @@ use gpui::{
     Render, Styled, Subscription, Task, WeakEntity, Window, div, prelude::FluentBuilder as _, px,
     rgb, svg,
 };
+#[cfg(test)]
 use nyaterm_core::command_draft::DraftOrigin;
 use nyaterm_core::plugins::invocation::{ActionInput, ActionResult, parse_parameter};
 use nyaterm_core::plugins::manifest::{ParameterKind, ResultKind};
@@ -462,6 +463,7 @@ impl PluginPanel {
         self.pending.is_some()
     }
 
+    #[cfg(test)]
     fn fill(&mut self, replace: bool, cx: &mut Context<Self>) {
         let Some(preview) = &self.preview else {
             return;
@@ -1346,29 +1348,7 @@ impl PluginPanel {
                         .h(px(150.))
                         .child(NyaInput::new(&self.output)),
                 );
-            if preview.kind == ResultKind::Command {
-                result = result.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_1()
-                        .child(
-                            NyaButton::new("plugins-fill", t!("plugins.fill"))
-                                .small()
-                                .full_width()
-                                .variant(NyaButtonVariant::Primary)
-                                .tooltip(t!("plugins.fill"))
-                                .on_click(cx.listener(|this, _, _, cx| this.fill(false, cx))),
-                        )
-                        .child(
-                            NyaButton::new("plugins-replace", t!("plugins.replace"))
-                                .small()
-                                .full_width()
-                                .tooltip(t!("plugins.replace"))
-                                .on_click(cx.listener(|this, _, _, cx| this.fill(true, cx))),
-                        ),
-                );
-            } else {
+            if preview.kind != ResultKind::Command {
                 result = result.child(
                     NyaButton::new("plugins-reuse", t!("plugins.reuse"))
                         .small()

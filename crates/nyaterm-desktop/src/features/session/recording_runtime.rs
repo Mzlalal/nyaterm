@@ -663,81 +663,27 @@ mod tests {
             32
         );
     }
+    /// Legacy settings must not start a writer on new or reconnected sessions.
     #[test]
-    fn recording_auto_start_honors_connection_overrides_batches_and_reconnects() {
+    fn retired_auto_recording_ignores_legacy_preferences() {
         use crate::features::test_support::app_with_visible_local_session;
-        use crate::models::SessionLaunchConfig;
         use gpui::{AppContext as _, TestAppContext};
-        use nyaterm_core::{ConnectionRecordingSettings, SavedConnection};
 
-        let root = nyaterm_core::test_support::TestTempDir::new("nyaterm-auto-recording-app");
+        let root = nyaterm_core::test_support::TestTempDir::new("nyaterm-retired-recording");
         let mut cx = TestAppContext::single();
-        let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
+        let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = app_with_visible_local_session(&mut cx, root.path(), "fixture");
         cx.update_entity(&app, |app, _| {
             let mut summary = app.settings.summary().clone();
-            summary.recording_auto_start = false;
-            summary.recording_path = root.join("logs").to_string_lossy().into_owned();
-            summary.recording_path_template = "{session}.log".into();
-            summary.recording_existing_file_behavior = nyaterm_core::ExistingFileBehavior::Unique;
-            app.settings.replace_summary(summary);
-            let mut connection: SavedConnection = serde_json::from_value(serde_json::json!({
-                "id": "enabled", "name": "synthetic", "type": "ssh", "host": "example.test"
-            }))
-            .unwrap();
-            connection.recording = Some(ConnectionRecordingSettings {
-                auto_start: Some(true),
-                ..Default::default()
-            });
-            let mut disabled = connection.clone();
-            disabled.id = "disabled".into();
-            disabled.recording.as_mut().unwrap().auto_start = Some(false);
-            app.connection_state
-                .replace_loaded(vec![connection, disabled], vec![]);
-            let base = app.session.metadata("fixture").unwrap().clone();
-            for id in ["first", "second"] {
-                let mut metadata = base.clone();
-                metadata.source_connection_id = Some("enabled".into());
-                if let SessionLaunchConfig::Local(config) = &mut metadata.launch_config {
-                    config.name = id.into();
-                }
-                app.register_session_for_start(id, metadata, None, None);
-                app.recording
-                    .writer()
-                    .write_output(id, format!("{id} output\n"));
-            }
-            let mut metadata = base;
-            metadata.source_connection_id = Some("disabled".into());
-            let mut summary = app.settings.summary().clone();
             summary.recording_auto_start = true;
+            summary.recording_path = root.join("logs").to_string_lossy().into_owned();
             app.settings.replace_summary(summary);
-            app.register_session_for_start("disabled", metadata, None, None);
-            assert!(!app.effective_recording_auto_start("disabled"));
-            let metadata = app.session.metadata("first").unwrap().clone();
-            app.recording.rekey_session("first", "reconnected");
+            let metadata = app.session.metadata("fixture").unwrap().clone();
+            app.register_session_for_start("new", metadata.clone(), None, None);
             app.register_session_for_reconnect("reconnected", metadata);
-            let completion = app
-                .recording
-                .writer()
-                .stop_complete("reconnected".into())
-                .unwrap();
-            assert!(completion.error.is_none());
-            assert!(
-                fs::read_to_string(&completion.file_path)
-                    .unwrap()
-                    .contains("first output")
-            );
-            app.recording
-                .writer()
-                .stop_complete("second".into())
-                .unwrap();
-            assert!(
-                app.recording
-                    .writer()
-                    .stop_complete("disabled".into())
-                    .is_err()
-            );
-            assert_eq!(fs::read_dir(root.join("logs")).unwrap().count(), 2);
+            for id in ["new", "reconnected"] {
+                assert!(app.recording.writer().stop_complete(id.into()).is_err());
+            }
         });
     }
 }

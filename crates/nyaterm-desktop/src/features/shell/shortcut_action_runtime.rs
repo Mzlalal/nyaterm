@@ -12,7 +12,7 @@ use crate::shortcuts::{
     TerminalCommandPrevious, TerminalCommandSelect, TerminalCopy, TerminalCopyOrInterrupt,
     TerminalFind, TerminalLocalMode, TerminalPaste, TerminalPasteSelected, TerminalSelectAll,
     ToggleLeftSidebar, ToggleNativeFullscreen, TogglePaneFocus, ToggleRdpFullscreen,
-    ToggleRecording, ToggleRightSidebar, UploadFile, ZoomIn, ZoomOut,
+    ToggleRightSidebar, UploadFile, ZoomIn, ZoomOut,
 };
 
 fn shortcut_interceptor_dispatches(id: ShortcutId) -> bool {
@@ -172,7 +172,6 @@ impl NyaTermApp {
                 self.execute_title_menu_command(&TitleMenuCommand::ManageSyncGroups, window, cx)
             }
             ShortcutId::ShowCommandSuggestions => self.show_manual_command_suggestions(cx),
-            ShortcutId::ToggleRecording => self.toggle_active_session_recording(cx),
             ShortcutId::NewSession => {
                 self.execute_title_menu_command(&TitleMenuCommand::NewSession, window, cx)
             }
@@ -372,7 +371,6 @@ impl NyaTermApp {
                 ShowCommandSuggestions,
                 ShowCommandSuggestions
             ))
-            .on_action(direct_handler!(ToggleRecording, ToggleRecording))
             .on_action(direct_handler!(NewSession, NewSession))
             .on_action(direct_handler!(OpenNewSessionMenu, OpenNewSessionMenu))
             .on_action(direct_handler!(TemporarySshLink, TemporarySshLink))

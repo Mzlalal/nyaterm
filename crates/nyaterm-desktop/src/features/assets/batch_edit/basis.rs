@@ -400,9 +400,6 @@ pub(in crate::features) fn batch_field_in_kind(
         | BatchFieldKey::IconAutoDetect
         | BatchFieldKey::Name
         | BatchFieldKey::Tags => true,
-        BatchFieldKey::RecordingUseGlobal
-        | BatchFieldKey::RecordingAutoStart
-        | BatchFieldKey::RecordingMode => matches!(kind, Ssh | LocalTerminal | Telnet | Serial),
     }
 }
 
@@ -1052,25 +1049,6 @@ pub(in crate::features) fn field_display_value(
             } => Some(connect_timeout_ms.to_string()),
             _ => None,
         },
-        BatchFieldKey::RecordingUseGlobal => Some(bool_text(connection.recording.is_none())),
-        BatchFieldKey::RecordingAutoStart => Some(bool_text(
-            connection
-                .recording
-                .as_ref()
-                .and_then(|recording| recording.auto_start)
-                .unwrap_or(false),
-        )),
-        BatchFieldKey::RecordingMode => Some(
-            match connection
-                .recording
-                .as_ref()
-                .and_then(|recording| recording.mode)
-            {
-                Some(nyaterm_core::RecordingMode::Raw) => "raw",
-                _ => "transcript",
-            }
-            .to_string(),
-        ),
         BatchFieldKey::AgentExternal => {
             agent_forwarding_value(connection, |sources, _| bool_text(sources.external_agent))
         }

@@ -45,7 +45,6 @@ fn batch_field_is_select(field: BatchFieldKey) -> bool {
             | BatchFieldKey::RdpDisplayMode
             | BatchFieldKey::RdpAudio
             | BatchFieldKey::VncScaleMode
-            | BatchFieldKey::RecordingMode
             | BatchFieldKey::AgentPolicy
             | BatchFieldKey::AdbScreenQuality
             | BatchFieldKey::AdbScreenOrientation

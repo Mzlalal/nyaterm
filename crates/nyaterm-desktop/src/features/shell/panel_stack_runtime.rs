@@ -571,11 +571,15 @@ impl NyaTermApp {
             .or_else(|| item.is_right_panel().then_some(PanelSide::Right))
     }
 
+    /// Toggle a panel that remains part of the workspace catalog.
     pub(in crate::features) fn open_or_toggle_panel(
         &mut self,
         item: NavItem,
         cx: &mut Context<Self>,
     ) {
+        if !item.is_available() {
+            return;
+        }
         let browser_was_visible = self.transfer_browser_is_visible();
         if item == NavItem::Settings || item.opens_settings() {
             self.open_page(NavItem::Settings, cx);
@@ -730,11 +734,15 @@ impl NyaTermApp {
         self.flush_transfer_panel_snapshot(cx);
     }
 
+    /// Place a supported panel into the workspace stack.
     pub(in crate::features) fn ensure_panel_in_stack(
         &mut self,
         item: NavItem,
         cx: &mut Context<Self>,
     ) {
+        if !item.is_available() {
+            return;
+        }
         let browser_was_visible = self.transfer_browser_is_visible();
         self.shell.navigation.selected_nav = item;
         if !self.shell.panels.multi_open {
@@ -2010,6 +2018,7 @@ mod tests {
         );
     }
 
+    /// Floating Stats stays visible while the right activity rail is empty.
     #[test]
     fn floating_panel_visibility_is_independent_of_hidden_activity_rail() {
         let test_dir = TestConfigDir::new("nyaterm-floating-monitor-demand");
@@ -2033,10 +2042,10 @@ mod tests {
             assert!(
                 !app.activity_side_has_items(crate::features::runtime_jobs::ActivitySide::Right)
             );
-            app.open_or_toggle_panel(NavItem::GpuMonitor, cx);
-            assert!(app.panel_is_rendered(NavItem::GpuMonitor));
+            app.open_or_toggle_panel(NavItem::Stats, cx);
+            assert!(app.panel_is_rendered(NavItem::Stats));
             app.close_floating_panel(PanelSide::Right, cx);
-            assert!(!app.panel_is_rendered(NavItem::GpuMonitor));
+            assert!(!app.panel_is_rendered(NavItem::Stats));
         });
     }
 }

@@ -889,6 +889,7 @@ mod tests {
         });
     }
 
+    /// Covers recovery for an item the user hides on the left rail.
     #[test]
     fn bar_menu_hidden_items_opener_tracks_current_side_recovery() {
         let test_dir = TestConfigDir::new("nyaterm-activity-bar-view");
@@ -901,13 +902,17 @@ mod tests {
         let cx: &mut VisualTestContext = cx;
         draw(&app, cx);
 
-        // Optional tools start hidden, so the default layout has recovery items.
+        // Hide a supported item to exercise the recovery submenu.
+        cx.update_entity(&app, |app, cx| {
+            app.hide_activity_entry("fileExplorer".to_string(), cx);
+        });
+        draw(&app, cx);
         app.read_with(cx, |app, _| {
             assert_eq!(
                 app.hidden_activity_entry_ids_for_target(&ActivityBarContextTarget::Bar {
                     side: PanelSide::Left,
                 }),
-                vec!["networktools"]
+                vec!["fileExplorer"]
             );
         });
         let bar_blank = gpui::point(gpui::px(20.), gpui::px(300.));
@@ -925,11 +930,11 @@ mod tests {
                 app.read(cx)
                     .shell
                     .activity_bar_context_menu()
-                    .expect("default hidden tools should keep their parent menu open")
+                    .expect("hidden items should keep their parent menu open")
                     .move_submenu_open
             );
             app.update(cx, |app, cx| {
-                app.show_activity_entry("networktools".to_string(), cx)
+                app.show_activity_entry("fileExplorer".to_string(), cx)
             });
         });
         draw(&app, cx);
@@ -967,8 +972,9 @@ mod tests {
         });
     }
 
+    /// Recovery lists are side-specific and omit retired entries.
     #[test]
-    fn hidden_recovery_is_side_scoped_and_includes_monitor_entries() {
+    fn hidden_recovery_is_side_scoped_and_excludes_retired_entries() {
         let test_dir = TestConfigDir::new("nyaterm-activity-bar-view");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
@@ -985,11 +991,11 @@ mod tests {
                 side: PanelSide::Right,
             });
 
-            assert_eq!(left, vec!["fileExplorer", "networktools"]);
+            assert_eq!(left, vec!["fileExplorer"]);
             assert!(right.iter().any(|id| id == "aiAssistant"));
             assert!(!right.iter().any(|id| id == "fileExplorer"));
             assert!(!right.iter().any(|id| id == "networktools"));
-            assert!(right.iter().any(|id| id == "gpuMonitor"));
+            assert!(!right.iter().any(|id| id == "gpuMonitor"));
         });
     }
 

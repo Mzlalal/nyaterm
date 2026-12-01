@@ -6,9 +6,8 @@
 
 use nyaterm_core::character_encoding::CharacterEncoding;
 use nyaterm_core::{
-    ConnectionType, Group, OtpEntry, ProxyConfig, RecordingMode, SavedConnection, SavedPassword,
-    SshAgentEndpoint, SshAgentForwardingPolicy, SshKey, SshProfile, SshTerminalType,
-    resolve_ssh_terminal_type,
+    ConnectionType, Group, OtpEntry, ProxyConfig, SavedConnection, SavedPassword, SshAgentEndpoint,
+    SshAgentForwardingPolicy, SshKey, SshProfile, SshTerminalType, resolve_ssh_terminal_type,
 };
 use rust_i18n::t;
 
@@ -550,27 +549,6 @@ pub(in crate::features) fn vnc_scale_choices(scale_mode: &str) -> Vec<Connection
     .into_iter()
     .map(|(value, label)| {
         ConnectionEditorChoice::new(Some(value.to_string()), label, scale_mode == value)
-    })
-    .collect()
-}
-
-pub(in crate::features) fn recording_mode_choices(
-    mode: RecordingMode,
-) -> Vec<ConnectionEditorChoice> {
-    [
-        ("transcript", t!("dialog.recordingModeTranscript")),
-        ("raw", t!("dialog.recordingModeRaw")),
-    ]
-    .into_iter()
-    .map(|(value, label)| {
-        ConnectionEditorChoice::new(
-            Some(value.to_string()),
-            label,
-            matches!(
-                (mode, value),
-                (RecordingMode::Transcript, "transcript") | (RecordingMode::Raw, "raw")
-            ),
-        )
     })
     .collect()
 }

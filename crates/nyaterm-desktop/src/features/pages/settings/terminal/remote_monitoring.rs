@@ -9,10 +9,7 @@ use crate::features::pages::settings::panel::SettingsPanel;
 fn remote_monitoring_is_default(summary: &AppSettingsSummary) -> bool {
     let defaults = AppSettingsSummary::default();
     summary.ui_remote_stats_interval == defaults.ui_remote_stats_interval
-        && summary.ui_gpu_monitor_interval == defaults.ui_gpu_monitor_interval
-        && summary.ui_ascend_npu_monitor_interval == defaults.ui_ascend_npu_monitor_interval
         && summary.ui_process_manager_interval == defaults.ui_process_manager_interval
-        && summary.ui_docker_manager_interval == defaults.ui_docker_manager_interval
         && summary.ui_remote_stats_show_users == defaults.ui_remote_stats_show_users
 }
 
@@ -45,24 +42,9 @@ impl SettingsPanel {
                 "settings.number.remote-stats-interval",
             ),
             (
-                "settings.gpuMonitorInterval",
-                "settings.gpuMonitorIntervalDesc",
-                "settings.number.gpu-monitor-interval",
-            ),
-            (
-                "settings.ascendNpuMonitorInterval",
-                "settings.ascendNpuMonitorIntervalDesc",
-                "settings.number.ascend-npu-monitor-interval",
-            ),
-            (
                 "settings.processManagerInterval",
                 "settings.processManagerIntervalDesc",
                 "settings.number.process-manager-interval",
-            ),
-            (
-                "settings.dockerManagerInterval",
-                "settings.dockerManagerIntervalDesc",
-                "settings.number.docker-manager-interval",
             ),
         ] {
             rows = rows.child(settings_form_row(
@@ -108,7 +90,7 @@ mod tests {
         assert!(!remote_monitoring_is_default(&summary));
 
         summary.ui_remote_stats_show_users = false;
-        summary.ui_docker_manager_interval = 15;
+        summary.ui_remote_stats_interval = 15;
         assert!(!remote_monitoring_is_default(&summary));
     }
 }

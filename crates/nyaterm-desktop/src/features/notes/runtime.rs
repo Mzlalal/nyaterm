@@ -509,8 +509,9 @@ mod tests {
         );
     }
 
+    /// A restored legacy note panel cannot start the note loader.
     #[test]
-    fn restored_visible_notes_panel_starts_lazy_load() {
+    fn retired_notes_panel_keeps_lazy_loader_idle() {
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = test_app(&mut cx);
@@ -522,7 +523,7 @@ mod tests {
 
             app.ensure_visible_notes_loaded(cx);
 
-            assert!(app.notes.loading());
+            assert!(!app.notes.loading());
         });
     }
 
@@ -545,8 +546,9 @@ mod tests {
         });
     }
 
+    /// Multi-open mode also rejects the old note panel.
     #[test]
-    fn restored_multi_open_notes_stack_starts_lazy_load() {
+    fn retired_notes_panel_cannot_open_in_a_stack() {
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = test_app(&mut cx);
@@ -558,7 +560,7 @@ mod tests {
 
             app.ensure_visible_notes_loaded(cx);
 
-            assert!(app.notes.loading());
+            assert!(!app.notes.loading());
         });
     }
 }

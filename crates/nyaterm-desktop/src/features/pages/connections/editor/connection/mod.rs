@@ -25,7 +25,6 @@ mod local;
 mod mosh;
 pub(in crate::features) mod options;
 mod rdp;
-mod recording;
 mod serial;
 mod spice;
 mod ssh;
@@ -411,12 +410,6 @@ impl NyaTermApp {
         let rdp_audio_options = options::rdp_audio_choices(&editor.rdp_redirection.audio);
         let vnc_security_options = options::vnc_security_choices(&editor.vnc_security.mode);
         let vnc_scale_options = options::vnc_scale_choices(&editor.vnc_display.scale_mode);
-        let recording_mode = editor
-            .recording
-            .as_ref()
-            .and_then(|settings| settings.mode)
-            .unwrap_or(nyaterm_core::RecordingMode::Transcript);
-        let recording_mode_options = options::recording_mode_choices(recording_mode);
         let sftp_cwd_options = options::sftp_cwd_follow_choices(&editor.sftp_cwd_follow_mode);
         let sftp_filename_encoding_options =
             options::sftp_filename_encoding_choices(&editor.sftp_filename_encoding);
@@ -590,11 +583,6 @@ impl NyaTermApp {
             (
                 ConnectionEditorSelect::VncScaleMode,
                 vnc_scale_options.as_slice(),
-                String::new(),
-            ),
-            (
-                ConnectionEditorSelect::RecordingMode,
-                recording_mode_options.as_slice(),
                 String::new(),
             ),
             (

@@ -11,9 +11,9 @@ use nyaterm_core::models::connection_batch::{
     BatchField, ConnectionBatchEdit, ConnectionBatchKind, validate_connection_batch_edit,
 };
 use nyaterm_core::models::{
-    MAX_SFTP_SHELL_DETECTION_TIMEOUT_MS, MIN_SFTP_SHELL_DETECTION_TIMEOUT_MS, RecordingMode,
-    SavedConnection, SerialFlowControl, SftpCwdFollowMode, SshAgentEndpoint,
-    SshAgentForwardingPolicy, SshAlgorithmMode, SshProfile, SshTerminalType,
+    MAX_SFTP_SHELL_DETECTION_TIMEOUT_MS, MIN_SFTP_SHELL_DETECTION_TIMEOUT_MS, SavedConnection,
+    SerialFlowControl, SftpCwdFollowMode, SshAgentEndpoint, SshAgentForwardingPolicy,
+    SshAlgorithmMode, SshProfile, SshTerminalType,
 };
 use nyaterm_ui::ChildWindowSlot;
 use rust_i18n::t;
@@ -437,13 +437,6 @@ impl BatchScopeDraft {
                     BatchFieldKey::VncReconnectAttempts => {
                         edit.vnc_reconnect_attempts = BatchField::Clear
                     }
-                    BatchFieldKey::RecordingUseGlobal => {
-                        edit.recording_use_global = BatchField::Clear
-                    }
-                    BatchFieldKey::RecordingAutoStart => {
-                        edit.recording_auto_start = BatchField::Clear
-                    }
-                    BatchFieldKey::RecordingMode => edit.recording_mode = BatchField::Clear,
                     BatchFieldKey::AdbDirectory => edit.adb_directory = BatchField::Clear,
                     BatchFieldKey::AdbScreenQuality => edit.adb_screen_quality = BatchField::Clear,
                     BatchFieldKey::AdbScreenMaxSize => edit.adb_screen_max_size = BatchField::Clear,
@@ -1195,19 +1188,6 @@ impl BatchScopeDraft {
                             .to_string());
                         }
                         BatchField::Set(value)
-                    };
-                }
-                BatchFieldKey::RecordingUseGlobal => {
-                    edit.recording_use_global = self.bool_field(field);
-                }
-                BatchFieldKey::RecordingAutoStart => {
-                    edit.recording_auto_start = self.bool_field(field);
-                }
-                BatchFieldKey::RecordingMode => {
-                    edit.recording_mode = match self.value(field).trim() {
-                        "raw" => BatchField::Set(RecordingMode::Raw),
-                        "transcript" => BatchField::Set(RecordingMode::Transcript),
-                        _ => return Err(self.invalid_option(field)),
                     };
                 }
                 // The loop walks EDITABLE_FIELDS, so the disabled display

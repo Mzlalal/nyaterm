@@ -1263,7 +1263,7 @@ mod tests {
     fn header_status_modes_follow_tauri_radio_order() {
         assert_eq!(
             HeaderStatusMode::ALL.map(HeaderStatusMode::persistence_id),
-            ["session", "resources", "host", "datetime", "gpu", "npu"]
+            ["session", "resources", "host", "datetime"]
         );
     }
 

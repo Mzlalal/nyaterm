@@ -10,7 +10,6 @@ use super::terminal_action_prompt_text;
 use crate::features::NyaTermApp;
 use crate::features::formatting::recent_terminal_output;
 use crate::features::view_widgets::tab_action_button;
-use crate::models::{BottomPanelMode, RightFocus};
 use crate::widgets::small_button;
 
 impl NyaTermApp {
@@ -303,19 +302,7 @@ impl NyaTermApp {
                                         }),
                                     ),
                                 ),
-                            )
-                            .child(tab_action_button(
-                                palette,
-                                "terminal-actions-command-send",
-                                t!("terminalActions.sendPanel"),
-                                t!("terminalActions.bottomSender"),
-                                cx.listener(|this, _, window, cx| {
-                                    this.terminal.close_actions();
-                                    this.set_bottom_panel_mode(BottomPanelMode::CommandSend);
-                                    this.focus_send_command_composer(window, cx);
-                                    cx.notify();
-                                }),
-                            )),
+                            ),
                     )
                     .child(
                         div()
@@ -331,17 +318,6 @@ impl NyaTermApp {
                                 cx.listener(|this, _, window, cx| {
                                     this.terminal.close_actions();
                                     this.open_quick_commands_panel(window, cx);
-                                }),
-                            ))
-                            .child(tab_action_button(
-                                palette,
-                                "terminal-actions-recording",
-                                t!("terminalActions.recording"),
-                                t!("terminalActions.sessionLog"),
-                                cx.listener(|this, _, _, cx| {
-                                    this.terminal.close_actions();
-                                    this.shell.set_right_focus(RightFocus::Recording);
-                                    cx.notify();
                                 }),
                             ))
                             .child(tab_action_button(

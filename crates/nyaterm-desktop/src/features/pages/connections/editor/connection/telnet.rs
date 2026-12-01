@@ -16,7 +16,7 @@ use super::super::super::list::{
     required,
 };
 
-use super::{ConnectionEditorSectionContext, recording::connection_editor_recording_section};
+use super::ConnectionEditorSectionContext;
 
 fn telnet_switch_row(
     palette: crate::theme::ThemePalette,
@@ -271,8 +271,7 @@ fn telnet_terminal(
                     "connection-editor-telnet-encoding",
                     t!("connection.encoding"),
                     ConnectionEditorSelect::Encoding,
-                ))
-                .child(connection_editor_recording_section(section, cx)),
+                )),
         )
 }
 

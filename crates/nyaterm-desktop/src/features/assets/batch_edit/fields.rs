@@ -167,9 +167,6 @@ pub(in crate::features) enum BatchFieldKey {
     VncViewOnly,
     VncReconnect,
     VncReconnectAttempts,
-    RecordingUseGlobal,
-    RecordingAutoStart,
-    RecordingMode,
     AgentExternal,
     AgentStoredKeys,
     AgentPolicy,
@@ -354,9 +351,6 @@ impl BatchFieldKey {
             Self::VncViewOnly => "display.vnc-view-only",
             Self::VncReconnect => "display.vnc-reconnect",
             Self::VncReconnectAttempts => "display.vnc-reconnect-attempts",
-            Self::RecordingUseGlobal => "display.recording-use-global",
-            Self::RecordingAutoStart => "display.recording-auto-start",
-            Self::RecordingMode => "display.recording-mode",
             Self::AgentExternal => "display.agent-external",
             Self::AgentStoredKeys => "display.agent-stored-keys",
             Self::AgentPolicy => "display.agent-policy",
@@ -523,9 +517,6 @@ impl BatchFieldKey {
             Self::VncViewOnly => "dialog.vncViewOnly",
             Self::VncReconnect => "dialog.vncReconnect",
             Self::VncReconnectAttempts => "dialog.vncReconnectAttempts",
-            Self::RecordingUseGlobal => "dialog.recordingUseGlobal",
-            Self::RecordingAutoStart => "dialog.recordingAutoStart",
-            Self::RecordingMode => "dialog.recordingMode",
             Self::AgentExternal => "dialog.sshAgentExternalSource",
             Self::AgentStoredKeys => "dialog.sshAgentStoredKeysSource",
             Self::AgentPolicy => "dialog.sshAgentForwardingPolicy",
@@ -584,8 +575,6 @@ impl BatchFieldKey {
                 | Self::VncShared
                 | Self::VncViewOnly
                 | Self::VncReconnect
-                | Self::RecordingUseGlobal
-                | Self::RecordingAutoStart
                 | Self::AgentExternal
                 | Self::AgentStoredKeys
                 | Self::AdbScreenPowerOn
@@ -604,7 +593,7 @@ impl BatchFieldKey {
 
 /// Fields the batch editor writes. Each one keeps its connection-editor
 /// position; the connection editor labels stay in place for the rest.
-pub(in crate::features) const EDITABLE_FIELDS: [BatchFieldKey; 145] = [
+pub(in crate::features) const EDITABLE_FIELDS: [BatchFieldKey; 142] = [
     BatchFieldKey::EtServerPath,
     BatchFieldKey::MoshServerPath,
     BatchFieldKey::EtTcpHost,
@@ -728,9 +717,6 @@ pub(in crate::features) const EDITABLE_FIELDS: [BatchFieldKey; 145] = [
     BatchFieldKey::VncViewOnly,
     BatchFieldKey::VncReconnect,
     BatchFieldKey::VncReconnectAttempts,
-    BatchFieldKey::RecordingUseGlobal,
-    BatchFieldKey::RecordingAutoStart,
-    BatchFieldKey::RecordingMode,
     BatchFieldKey::AgentExternal,
     BatchFieldKey::AgentStoredKeys,
     BatchFieldKey::AgentPolicy,
@@ -836,10 +822,7 @@ impl BatchFieldKey {
             | Self::SshProfile
             | Self::TerminalType
             | Self::SshCompatibility
-            | Self::DynamicTabTitle
-            | Self::RecordingUseGlobal
-            | Self::RecordingAutoStart
-            | Self::RecordingMode => ConnectionEditorSection::Terminal,
+            | Self::DynamicTabTitle => ConnectionEditorSection::Terminal,
             Self::SftpEnabled
             | Self::SftpCompatibility
             | Self::SftpCwdFollow
@@ -1259,15 +1242,6 @@ const ET_TERMINAL: &[BatchRowSpec] = &[
         BatchRowLayout::Stack,
         &[spec(BatchFieldKey::DynamicTabTitle)],
     ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::RecordingUseGlobal)],
-    ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::RecordingAutoStart)],
-    ),
-    row(BatchRowLayout::Stack, &[spec(BatchFieldKey::RecordingMode)]),
 ];
 const MOSH_TERMINAL: &[BatchRowSpec] = &[
     row(BatchRowLayout::Stack, &[spec(BatchFieldKey::Backspace)]),
@@ -1275,15 +1249,6 @@ const MOSH_TERMINAL: &[BatchRowSpec] = &[
         BatchRowLayout::Stack,
         &[spec(BatchFieldKey::DynamicTabTitle)],
     ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::RecordingUseGlobal)],
-    ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::RecordingAutoStart)],
-    ),
-    row(BatchRowLayout::Stack, &[spec(BatchFieldKey::RecordingMode)]),
 ];
 
 const SSH_TERMINAL: &[BatchRowSpec] = &[
@@ -1303,15 +1268,6 @@ const SSH_TERMINAL: &[BatchRowSpec] = &[
         BatchRowLayout::Stack,
         &[spec(BatchFieldKey::DynamicTabTitle)],
     ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::RecordingUseGlobal)],
-    ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::RecordingAutoStart)],
-    ),
-    row(BatchRowLayout::Stack, &[spec(BatchFieldKey::RecordingMode)]),
     row(BatchRowLayout::Stack, &[spec(BatchFieldKey::Backspace)]),
 ];
 
@@ -1419,15 +1375,6 @@ const LOCAL_TERMINAL: &[BatchRowSpec] = &[
         BatchRowLayout::Stack,
         &[spec(BatchFieldKey::DynamicTabTitle)],
     ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::RecordingUseGlobal)],
-    ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::RecordingAutoStart)],
-    ),
-    row(BatchRowLayout::Stack, &[spec(BatchFieldKey::RecordingMode)]),
 ];
 
 const TELNET_BASIC: &[BatchRowSpec] = &[
@@ -1491,15 +1438,6 @@ const TELNET_TERMINAL: &[BatchRowSpec] = &[
         ],
     ),
     row(BatchRowLayout::Stack, &[spec(BatchFieldKey::Encoding)]),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::RecordingUseGlobal)],
-    ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::RecordingAutoStart)],
-    ),
-    row(BatchRowLayout::Stack, &[spec(BatchFieldKey::RecordingMode)]),
 ];
 
 const TELNET_COMPATIBILITY: &[BatchRowSpec] = &[
@@ -1547,24 +1485,13 @@ const SERIAL_BASIC: &[BatchRowSpec] = &[
     BASIC_DESCRIPTION,
 ];
 
-const SERIAL_TERMINAL: &[BatchRowSpec] = &[
-    row(
-        BatchRowLayout::Columns,
-        &[
-            spec(BatchFieldKey::Backspace),
-            spec(BatchFieldKey::Encoding),
-        ],
-    ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::RecordingUseGlobal)],
-    ),
-    row(
-        BatchRowLayout::Stack,
-        &[spec(BatchFieldKey::RecordingAutoStart)],
-    ),
-    row(BatchRowLayout::Stack, &[spec(BatchFieldKey::RecordingMode)]),
-];
+const SERIAL_TERMINAL: &[BatchRowSpec] = &[row(
+    BatchRowLayout::Columns,
+    &[
+        spec(BatchFieldKey::Backspace),
+        spec(BatchFieldKey::Encoding),
+    ],
+)];
 
 const RDP_BASIC: &[BatchRowSpec] = &[
     BASIC_HEADER,

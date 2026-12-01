@@ -17,7 +17,7 @@ use super::super::super::list::{
     ConnectionEditorRenderContext, FieldLabel, connection_editor_select,
     connection_editor_select_on_open, editor_stepper_field, required,
 };
-use super::{ConnectionEditorSectionContext, recording::connection_editor_recording_section};
+use super::ConnectionEditorSectionContext;
 
 const SERIAL_BAUD_PRESETS: [&str; 12] = [
     "1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200", "230400", "460800",
@@ -462,7 +462,6 @@ fn serial_terminal(
                                 ConnectionEditorSelect::Encoding,
                             )),
                     ),
-            )
-            .child(connection_editor_recording_section(section, cx)),
+            ),
     )
 }

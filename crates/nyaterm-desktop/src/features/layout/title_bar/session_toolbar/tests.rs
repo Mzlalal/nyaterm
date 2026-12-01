@@ -169,7 +169,7 @@ fn ssh_compatibility_and_sftp_modes_remove_host_choices() {
     let app = app_with_visible_ssh_session(&mut cx, root.path(), "ssh");
     app.update(&mut cx, |app, _| {
         app.settings.set_header_status_mode("gpu".into());
-        assert!(app.header_status_needs_gpu());
+        assert!(!app.header_status_needs_gpu());
         app.session
             .metadata_mut("ssh")
             .unwrap()

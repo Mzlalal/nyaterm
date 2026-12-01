@@ -135,47 +135,48 @@ mod tests {
     /// **There is no `window.draw` in this test, and that is the assertion.** Every check
     /// runs inside one `update_entity`, which is the same transaction the real switch
     /// happens in.
+    /// Session switches reconcile the Stats polling clock before the next paint.
     #[test]
     fn a_session_switch_reconciles_remote_panel_demand_without_a_paint() {
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = app(&mut cx);
         cx.update_entity(&app, |app, cx| {
-            app.open_or_toggle_panel(NavItem::GpuMonitor, cx);
+            app.open_or_toggle_panel(NavItem::Stats, cx);
 
             register_session(app, "ssh-a", true);
             register_session(app, "local-b", false);
 
-            let gpu_polling = |app: &NyaTermApp, cx: &gpui::App| {
+            let stats_polling = |app: &NyaTermApp, cx: &gpui::App| {
                 app.remote_panels
-                    .entity(RemoteMonitorKind::Gpu)
+                    .entity(RemoteMonitorKind::Stats)
                     .read(cx)
                     .is_polling()
             };
 
             assert!(
-                !gpu_polling(app, cx),
+                !stats_polling(app, cx),
                 "no session is active yet, so nothing polls"
             );
 
             app.activate_session_id("ssh-a", cx);
             assert!(
-                gpu_polling(app, cx),
-                "activating an SSH session with the GPU panel open must arm its clock \
+                stats_polling(app, cx),
+                "activating an SSH session with the Stats panel open must arm its clock \
                  here, not at the next paint"
             );
 
             // A local shell is a host too: the panels inspect this machine.
             app.activate_session_id("local-b", cx);
             assert!(
-                gpu_polling(app, cx),
+                stats_polling(app, cx),
                 "a live local shell keeps the host panels polling"
             );
 
             register_session_with_state(app, "dead-c", false, true);
             app.activate_session_id("dead-c", cx);
             assert!(
-                !gpu_polling(app, cx),
+                !stats_polling(app, cx),
                 "switching to a disconnected session must drop the clock in the \
                  same update"
             );

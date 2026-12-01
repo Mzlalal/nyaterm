@@ -89,11 +89,16 @@ impl NyaTermApp {
             .collect()
     }
 
+    /// Restore active catalog entries and remove retired panels before exposing the layout.
     pub(in crate::features) fn normalize_activity_bar_layout(&mut self) {
         self.shell
             .chrome
             .activity_bar_layout
             .ensure_host_tool_entries();
+        self.shell
+            .chrome
+            .activity_bar_layout
+            .remove_retired_entries();
         let mut seen = std::collections::HashSet::new();
         for zone in ActivityBarZone::all() {
             let mut next = Vec::new();
@@ -735,7 +740,7 @@ mod tests {
 
             app.set_panel_open_mode(PanelOpenMode::Docked, cx);
             app.toggle_panel_multi_open(cx);
-            app.open_panel(NavItem::Notes, cx);
+            app.open_panel(NavItem::Transfers, cx);
             app.open_panel(NavItem::Plugins, cx);
             assert!(
                 app.side_open_panel_ids(PanelSide::Left)
@@ -743,7 +748,7 @@ mod tests {
             );
             assert!(
                 app.side_open_panel_ids(PanelSide::Left)
-                    .contains(&"notes".to_string())
+                    .contains(&"fileExplorer".to_string())
             );
             app.open_panel(NavItem::Plugins, cx);
             assert!(
@@ -752,7 +757,7 @@ mod tests {
             );
             assert!(
                 app.side_open_panel_ids(PanelSide::Left)
-                    .contains(&"notes".to_string())
+                    .contains(&"fileExplorer".to_string())
             );
             assert_eq!(app.plugins.panel.entity_id(), panel);
         });
@@ -915,7 +920,7 @@ mod tests {
     }
 
     #[test]
-    fn normalization_migrates_aliases_and_inserts_notes_at_its_anchor() {
+    fn normalization_migrates_aliases_and_removes_retired_panels() {
         let test_dir = TestConfigDir::new("nyaterm-activity-bar");
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
@@ -936,15 +941,18 @@ mod tests {
 
             let left = &app.shell.activity_bar_layout().left_top;
             let files = left.iter().position(|id| id == "fileExplorer").unwrap();
-            assert_eq!(left.get(files + 1).map(String::as_str), Some("notes"));
+            assert_eq!(
+                left.get(files + 1).map(String::as_str),
+                Some("securityAuth")
+            );
             assert!(!left.iter().any(|id| id == "fileTransfer"));
             assert!(!left.iter().any(|id| id == "keyManagement"));
             assert_eq!(
                 app.shell.activity_bar_layout().hidden_items,
-                vec!["securityAuth".to_string(), "networktools".to_string()]
+                vec!["securityAuth".to_string()]
             );
             assert!(
-                app.activity_entries_for_zone(crate::models::ActivityBarZone::LeftTop)
+                !app.activity_entries_for_zone(crate::models::ActivityBarZone::LeftTop)
                     .iter()
                     .any(|entry| entry.persistence_id() == "notes")
             );
@@ -958,19 +966,19 @@ mod tests {
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = test_app(&mut cx, test_dir.path());
         cx.update_entity(&app, |app, cx| {
-            app.show_activity_entry("gpuMonitor".into(), cx);
+            app.show_activity_entry("processManager".into(), cx);
             app.set_panel_open_mode(PanelOpenMode::Floating, cx);
-            app.open_panel(NavItem::GpuMonitor, cx);
+            app.open_panel(NavItem::Processes, cx);
             assert_eq!(
                 app.shell.floating_panel(PanelSide::Right),
-                Some(NavItem::GpuMonitor)
+                Some(NavItem::Processes)
             );
 
-            app.hide_activity_entry("gpuMonitor".into(), cx);
+            app.hide_activity_entry("processManager".into(), cx);
             assert_eq!(app.shell.floating_panel(PanelSide::Right), None);
-            assert!(app.shell.activity_bar_layout().is_hidden("gpuMonitor"));
-            app.show_activity_entry("gpuMonitor".into(), cx);
-            assert!(!app.shell.activity_bar_layout().is_hidden("gpuMonitor"));
+            assert!(app.shell.activity_bar_layout().is_hidden("processManager"));
+            app.show_activity_entry("processManager".into(), cx);
+            assert!(!app.shell.activity_bar_layout().is_hidden("processManager"));
             assert_eq!(app.shell.floating_panel(PanelSide::Right), None);
         });
     }

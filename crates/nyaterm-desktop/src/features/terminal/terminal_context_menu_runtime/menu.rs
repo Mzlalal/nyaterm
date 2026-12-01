@@ -4,10 +4,9 @@ use super::quick_highlight::{
 };
 use crate::features::terminal::state::TerminalContextWord;
 use crate::features::{NyaTermApp, session::SerialUploadProtocol};
-use crate::models::{AiPreparedRequest, NavItem, SettingsTab};
+use crate::models::{AiPreparedRequest, NavItem};
 use gpui::Context;
 use nyaterm_core::{AiAction, AiContext};
-use nyaterm_recording::recording::{RecordingMode, RecordingStatus};
 use nyaterm_transport::SessionKind;
 use nyaterm_ui::NyaMenuItem;
 use nyaterm_ui::icons::known_search_engine_icon;
@@ -141,7 +140,6 @@ impl NyaTermApp {
         let clear_sc = shortcut("terminal.clear", "Ctrl+L");
         let select_all_sc = shortcut("terminal.selectAll", "Ctrl+Shift+A");
         let local_mode_sc = shortcut("terminal.localMode", "Ctrl+Enter");
-        let recording_sc = shortcut("terminal.recording.toggle", "Ctrl+Shift+R");
         let mut items = Vec::new();
 
         if has_selection {
@@ -258,7 +256,6 @@ impl NyaTermApp {
             ]);
         }
 
-        let recording_items = self.terminal_recording_menu_items(&session_id, recording_sc, cx);
         let serial_upload = self
             .session
             .ordered_sessions()
@@ -324,9 +321,6 @@ impl NyaTermApp {
                     this.activate_workspace_pane(clear_all_session_id.clone(), cx);
                     this.clear_terminal(cx);
                 })),
-            NyaMenuItem::separator(),
-            NyaMenuItem::submenu(t!("terminalCtx.recordingLogs"), recording_items)
-                .icon("icons/session/record.svg"),
             NyaMenuItem::separator(),
         ]);
 
@@ -433,91 +427,6 @@ impl NyaTermApp {
             items.push(NyaMenuItem::separator());
             items.extend(extensions);
         }
-        items
-    }
-
-    fn terminal_recording_menu_items(
-        &self,
-        session_id: &str,
-        shortcut: String,
-        cx: &mut Context<Self>,
-    ) -> Vec<NyaMenuItem> {
-        let recording_status = self.recording.status(session_id);
-        self.terminal_recording_menu_items_for_status(session_id, shortcut, recording_status, cx)
-    }
-
-    fn terminal_recording_menu_items_for_status(
-        &self,
-        session_id: &str,
-        shortcut: String,
-        recording_status: Option<RecordingStatus>,
-        cx: &mut Context<Self>,
-    ) -> Vec<NyaMenuItem> {
-        let mut items = if let Some(status) = recording_status {
-            let stop_session_id = session_id.to_string();
-            let open_path = status.file_path.clone();
-            let reveal_path = status.file_path;
-            vec![
-                NyaMenuItem::action(t!("recording.stop"))
-                    .icon("icons/session/stop.svg")
-                    .shortcut(shortcut)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.stop_recording_for_session(&stop_session_id, cx);
-                    })),
-                NyaMenuItem::action(t!("recording.openLog"))
-                    .icon("icons/file/description.svg")
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        let Some(path) = open_path.as_ref() else {
-                            return;
-                        };
-                        cx.open_with_system(path);
-                        this.shell.set_status(t!("recording.opened").to_string());
-                    })),
-                NyaMenuItem::action(t!("recording.showInFolder"))
-                    .icon("icons/session/folder-open.svg")
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        let Some(path) = reveal_path.as_ref() else {
-                            return;
-                        };
-                        cx.reveal_path(path);
-                        this.shell
-                            .set_status(t!("recording.folderRevealed").to_string());
-                    })),
-            ]
-        } else {
-            let transcript_session_id = session_id.to_string();
-            let raw_session_id = session_id.to_string();
-            vec![
-                NyaMenuItem::action(t!("recording.startTranscriptLog"))
-                    .icon("icons/file/description.svg")
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.start_recording_for_session(
-                            &transcript_session_id,
-                            RecordingMode::Transcript,
-                            cx,
-                        );
-                    })),
-                NyaMenuItem::action(t!("recording.startRawLog"))
-                    .icon("icons/session/record.svg")
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.start_recording_for_session(&raw_session_id, RecordingMode::Raw, cx);
-                    })),
-            ]
-        };
-        let save_session_id = session_id.to_string();
-        items.extend([
-            NyaMenuItem::separator(),
-            NyaMenuItem::action(t!("recording.saveTranscript"))
-                .icon("icons/file/description.svg")
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.save_session_transcript_for_session(&save_session_id, cx);
-                })),
-            NyaMenuItem::action(t!("terminalCtx.recordingSettings"))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.open_settings_page(Some(SettingsTab::TerminalGeneral), cx);
-                }))
-                .icon("icons/settings.svg"),
-        ]);
         items
     }
 
@@ -659,7 +568,6 @@ mod tests {
         AiAction, AiContext, AiCustomActionConfig, AiSettings, AppRuntime, RuntimeMode,
         SearchEngineConfig, TranslationSettings, uuid,
     };
-    use nyaterm_recording::recording::{RecordingMode, RecordingStatus, RecordingStatusState};
     use nyaterm_ui::NyaMenuItem;
     use std::path::PathBuf;
 
@@ -702,8 +610,9 @@ mod tests {
             .unwrap_or_else(|| panic!("missing menu item {label}"))
     }
 
+    /// Checks the terminal menu layout with and without selected text.
     #[test]
-    fn menu_tree_matches_tauri_for_selection_and_empty_selection() {
+    fn menu_tree_matches_supported_actions_for_selection_and_empty_selection() {
         let mut cx = TestAppContext::single();
         let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
         let app = menu_app(&mut cx);
@@ -754,8 +663,6 @@ mod tests {
                 "Clear",
                 "Clear All",
                 "",
-                "Recording Logs",
-                "",
                 "",
                 "Keyword Highlight...",
                 "Toggle local mode",
@@ -771,8 +678,6 @@ mod tests {
                 "",
                 "Clear",
                 "Clear All",
-                "",
-                "Recording Logs",
                 "",
                 "Keyword Highlight...",
                 "Toggle local mode",
@@ -817,34 +722,6 @@ mod tests {
         assert_eq!(
             search[0].test_presentation().1.as_deref(),
             Some("icons/brand/google.svg")
-        );
-
-        let recording = item(&selected, "Recording Logs")
-            .children()
-            .expect("recording submenu");
-        assert_eq!(
-            labels(recording),
-            [
-                "Start Transcript Log",
-                "Start Raw Log",
-                "",
-                "Save Text",
-                "Settings...",
-            ]
-        );
-        assert_eq!(
-            recording
-                .iter()
-                .map(NyaMenuItem::test_presentation)
-                .map(|(_, icon, shortcut, _, _, _)| (icon, shortcut))
-                .collect::<Vec<_>>(),
-            vec![
-                (Some("icons/file/description.svg".to_string()), None),
-                (Some("icons/session/record.svg".to_string()), None),
-                (None, None),
-                (Some("icons/file/description.svg".to_string()), None),
-                (Some("icons/settings.svg".to_string()), None),
-            ]
         );
     }
 
@@ -1345,102 +1222,5 @@ mod tests {
         assert_eq!(request.action, AiAction::CustomTerminalAction);
         assert_eq!(request.context.selected_text, selected);
         assert_eq!(request.source_label, "Explain");
-    }
-
-    #[test]
-    fn recording_submenu_uses_clicked_session_status_and_active_icons() {
-        let mut cx = TestAppContext::single();
-        let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let app = menu_app(&mut cx);
-        let recording_path = unique_test_dir("active").join("recording.log");
-        let (clicked_items, other_items) = cx.update_entity(&app, |app, cx| {
-            app.recording.apply_status(RecordingStatus {
-                session_id: "clicked-pane".to_string(),
-                state: RecordingStatusState::Recording,
-                mode: RecordingMode::Transcript,
-                file_path: Some(recording_path.clone()),
-                input_file_path: None,
-                started_at: None,
-                written_bytes: 0,
-                queued_bytes: 0,
-                dropped_bytes: 0,
-                last_error: None,
-            });
-            (
-                app.terminal_recording_menu_items("clicked-pane", "Ctrl+Shift+R".to_string(), cx),
-                app.terminal_recording_menu_items("other-pane", "Ctrl+Shift+R".to_string(), cx),
-            )
-        });
-
-        assert_eq!(
-            labels(&clicked_items),
-            [
-                "Stop",
-                "Open Recording",
-                "Show in Folder",
-                "",
-                "Save Text",
-                "Settings...",
-            ]
-        );
-        assert_eq!(
-            labels(&other_items),
-            [
-                "Start Transcript Log",
-                "Start Raw Log",
-                "",
-                "Save Text",
-                "Settings...",
-            ]
-        );
-        assert_eq!(
-            clicked_items[2].test_presentation().1.as_deref(),
-            Some("icons/session/folder-open.svg")
-        );
-
-        let stopped_items = cx.update_entity(&app, |app, cx| {
-            app.recording.remove_status("clicked-pane");
-            app.terminal_recording_menu_items("clicked-pane", "Ctrl+Shift+R".to_string(), cx)
-        });
-        assert_eq!(labels(&stopped_items)[0], "Start Transcript Log");
-        let _ = std::fs::remove_file(recording_path);
-    }
-
-    #[test]
-    fn active_recording_without_a_path_keeps_open_and_reveal_actions_visible() {
-        let mut cx = TestAppContext::single();
-        let _test_app_cleanup = crate::test_support::TestAppCleanup::new(&cx);
-        let app = menu_app(&mut cx);
-        let items = cx.update_entity(&app, |app, cx| {
-            app.terminal_recording_menu_items_for_status(
-                "clicked-pane",
-                "Ctrl+Shift+R".to_string(),
-                Some(RecordingStatus {
-                    session_id: "clicked-pane".to_string(),
-                    state: RecordingStatusState::Starting,
-                    mode: RecordingMode::Transcript,
-                    file_path: None,
-                    input_file_path: None,
-                    started_at: None,
-                    written_bytes: 0,
-                    queued_bytes: 0,
-                    dropped_bytes: 0,
-                    last_error: None,
-                }),
-                cx,
-            )
-        });
-
-        assert_eq!(
-            labels(&items),
-            [
-                "Stop",
-                "Open Recording",
-                "Show in Folder",
-                "",
-                "Save Text",
-                "Settings...",
-            ]
-        );
     }
 }
