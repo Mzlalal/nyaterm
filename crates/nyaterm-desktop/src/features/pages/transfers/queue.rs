@@ -29,7 +29,6 @@ pub(in crate::features::pages::transfers) fn transfer_queue_view(
     let has_completed = queue.has_completed;
     let has_stopped = queue.has_stopped;
     let download_path = queue.download_path.clone();
-    let selected_remote_path = snapshot.browser.selected_remote_path.clone();
     let selected_job_id = queue.selected_job_id.clone();
 
     {
@@ -89,7 +88,6 @@ pub(in crate::features::pages::transfers) fn transfer_queue_view(
                     job,
                     directory_progress,
                     row_labels.clone(),
-                    selected_remote_path.clone(),
                     selected_job_id.clone(),
                     cx,
                 ));

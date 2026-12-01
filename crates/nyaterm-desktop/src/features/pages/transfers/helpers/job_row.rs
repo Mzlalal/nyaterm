@@ -26,12 +26,12 @@ pub(in crate::features::pages::transfers) struct TransferJobRowLabels {
     pub(in crate::features::pages::transfers) unknown_size: String,
 }
 
+/// Render one queue row with the destination reported by the queued operation.
 pub(in crate::features::pages::transfers) fn transfer_job_row(
     palette: ThemePalette,
     job: TransferJobRowSnapshot,
     directory_progress: Option<String>,
     labels: TransferJobRowLabels,
-    _selected_remote_path: Option<String>,
     selected_job_id: Option<String>,
     cx: &mut Context<TransferPanel>,
 ) -> impl IntoElement {
@@ -55,6 +55,10 @@ pub(in crate::features::pages::transfers) fn transfer_job_row(
         .map(|operation| format!("{operation} · {detail}"))
         .unwrap_or(detail);
     let progress_label = transfer_job_right_label(&job, &labels);
+    let destination = job
+        .kind
+        .destination_directory()
+        .map(|path| rust_i18n::t!("fileTransfer.destinationDirectory", path = path).to_string());
     let progress_percent = transfer_job_progress_percent(&job);
     let indeterminate = matches!(
         job.status,
@@ -156,7 +160,24 @@ pub(in crate::features::pages::transfers) fn transfer_job_row(
                                         .text_color(direction_color),
                                 )
                                 .child(div().min_w_0().truncate().child(detail)),
-                        ),
+                        )
+                        .when_some(destination, |this, label| {
+                            this.child(
+                                div()
+                                    .id(SharedString::from(format!(
+                                        "transfer-job-destination-{}",
+                                        job.id
+                                    )))
+                                    .min_w_0()
+                                    .truncate()
+                                    .text_size(px(10.))
+                                    .text_color(rgb(palette.text_muted))
+                                    .child(label.clone())
+                                    .tooltip(move |window, cx| {
+                                        NyaTooltip::new(label.clone()).build(window, cx)
+                                    }),
+                            )
+                        }),
                 )
                 .child(
                     div()

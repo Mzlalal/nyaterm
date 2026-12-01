@@ -10,6 +10,7 @@ use crate::models::{TransferJobKind, TransferJobStatus};
 use crate::theme::ThemePalette;
 
 impl FileManagerWorkspace {
+    /// Project desktop transfer jobs and their captured destinations into the queue.
     pub(super) fn queue_view(&self, palette: ThemePalette, cx: &mut Context<Self>) -> AnyElement {
         let jobs = self.read_app(cx, |app| {
             app.transfer
@@ -33,7 +34,7 @@ impl FileManagerWorkspace {
                     } => (source_path.clone(), target_path.clone()),
                     _ => (String::new(), String::new()),
                 };
-                let labels = context
+                let mut labels = context
                     .as_ref()
                     .map(|context| {
                         format!(
@@ -44,6 +45,12 @@ impl FileManagerWorkspace {
                         )
                     })
                     .unwrap_or_default();
+                if let Some(path) = job.kind.destination_directory() {
+                    if !labels.is_empty() {
+                        labels.push_str(" · ");
+                    }
+                    labels.push_str(&t!("fileTransfer.destinationDirectory", path = path));
+                }
                 let tooltip = format!("{labels}\n{source_path}\n{target_path}\n{}", job.detail);
                 let progress = job
                     .progress

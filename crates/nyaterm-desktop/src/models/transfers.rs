@@ -163,6 +163,21 @@ pub(crate) enum TransferJobKind {
     },
 }
 
+impl TransferJobKind {
+    /// Derive the destination directory from the queued job's frozen path.
+    pub(crate) fn destination_directory(&self) -> Option<String> {
+        match self {
+            Self::Upload { remote_path, .. } => {
+                Some(nyaterm_files::file_browser::transfer_paths::remote_parent_path(remote_path))
+            }
+            Self::SendTo {
+                target_parent_path, ..
+            } => Some(target_parent_path.clone()),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum TransferJobStatus {
     Queued,

@@ -2057,6 +2057,7 @@
     "goForward": "Suivant"
   },
   "fileTransfer": {
+    "destinationDirectory": "Destination : %{path}",
     "externalConflict": "Le fichier distant a changé. L’envoi remplacera son contenu actuel. Vos modifications locales ont été conservées.",
     "ftpWaiting": "En attente d’une connexion FTP…",
     "ftpReconnecting": "Reconnexion au serveur FTP…",
