@@ -457,6 +457,7 @@ impl NyaTermApp {
             )
     }
 
+    /// Render workspace chrome and advertise the remote file context when available.
     fn root_chrome(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Stateful<Div> {
         self.ensure_paint_theme_caches();
         let palette = self.theme_palette();
@@ -464,9 +465,18 @@ impl NyaTermApp {
         let wallpaper_opacity =
             (self.settings.summary().background_image_opacity.min(100) as f32) / 100.0;
         let wallpaper_fit = self.settings.summary().background_image_fit.clone();
+        let shortcut_context = if self.active_supports_remote_file_shortcut() {
+            format!(
+                "{} {}",
+                crate::shortcuts::WORKSPACE_KEY_CONTEXT,
+                crate::shortcuts::REMOTE_FILES_KEY_CONTEXT
+            )
+        } else {
+            crate::shortcuts::WORKSPACE_KEY_CONTEXT.to_string()
+        };
         let root = self
             .workspace_pointer_boundary("nyaterm-root", cx)
-            .key_context(crate::shortcuts::WORKSPACE_KEY_CONTEXT)
+            .key_context(shortcut_context.as_str())
             .size_full()
             .relative()
             .bg(self.shell_background().root_color(palette.bg))

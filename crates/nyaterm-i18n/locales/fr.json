@@ -4115,6 +4115,7 @@
       "view": "Affichage et disposition"
     },
     "shortcutLabels": {
+      "openRemoteFiles": "Ouvrir le gestionnaire de fichiers distant",
       "commandNavPrev": "Previous command",
       "commandNavNext": "Next command",
       "commandNavSelect": "Select command block",

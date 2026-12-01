@@ -4115,6 +4115,7 @@
       "view": "보기 및 레이아웃"
     },
     "shortcutLabels": {
+      "openRemoteFiles": "원격 파일 브라우저 열기",
       "commandNavPrev": "Previous command",
       "commandNavNext": "Next command",
       "commandNavSelect": "Select command block",

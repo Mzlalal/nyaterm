@@ -43,6 +43,7 @@ actions!(
         ResetZoom,
         OpenSettings,
         OpenChat,
+        OpenRemoteFiles,
         ShowAllCommands,
         RenameFile,
         UploadFile,

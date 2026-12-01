@@ -4115,6 +4115,7 @@
       "view": "Visualização e layout"
     },
     "shortcutLabels": {
+      "openRemoteFiles": "Abrir navegador de arquivos remoto",
       "commandNavPrev": "Comando anterior",
       "commandNavNext": "Próximo comando",
       "commandNavSelect": "Selecione o bloco de comando",

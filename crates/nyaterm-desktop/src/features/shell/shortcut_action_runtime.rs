@@ -6,13 +6,13 @@ use crate::shortcuts::{
     CloseTab, CopySelectedConnections, DownloadFiles, DuplicateSession,
     DuplicateSessionWithCommand, LockScreen, ManageSyncGroups, MultiplexSsh,
     MultiplexSshWithCommand, NewLocalTerminal, NewSession, NextTab, NextTerminalGroup, OpenChat,
-    OpenNewSessionMenu, OpenSettings, PreviousTab, PreviousTerminalGroup, QuickSwitch, RenameFile,
-    ResetZoom, ShortcutId, ShortcutInvocation, ShowAllCommands, ShowCommandSuggestions,
-    SwitchToTab, TemporarySshLink, TerminalClear, TerminalClearAll, TerminalCommandNext,
-    TerminalCommandPrevious, TerminalCommandSelect, TerminalCopy, TerminalCopyOrInterrupt,
-    TerminalFind, TerminalLocalMode, TerminalPaste, TerminalPasteSelected, TerminalSelectAll,
-    ToggleLeftSidebar, ToggleNativeFullscreen, TogglePaneFocus, ToggleRdpFullscreen,
-    ToggleRightSidebar, UploadFile, ZoomIn, ZoomOut,
+    OpenNewSessionMenu, OpenRemoteFiles, OpenSettings, PreviousTab, PreviousTerminalGroup,
+    QuickSwitch, RenameFile, ResetZoom, ShortcutId, ShortcutInvocation, ShowAllCommands,
+    ShowCommandSuggestions, SwitchToTab, TemporarySshLink, TerminalClear, TerminalClearAll,
+    TerminalCommandNext, TerminalCommandPrevious, TerminalCommandSelect, TerminalCopy,
+    TerminalCopyOrInterrupt, TerminalFind, TerminalLocalMode, TerminalPaste, TerminalPasteSelected,
+    TerminalSelectAll, ToggleLeftSidebar, ToggleNativeFullscreen, TogglePaneFocus,
+    ToggleRdpFullscreen, ToggleRightSidebar, UploadFile, ZoomIn, ZoomOut,
 };
 
 fn shortcut_interceptor_dispatches(id: ShortcutId) -> bool {
@@ -32,6 +32,15 @@ fn shortcut_interceptor_dispatches(id: ShortcutId) -> bool {
 }
 
 impl NyaTermApp {
+    /// Allow the shortcut only when the active session exposes a remote file browser.
+    pub(in crate::features) fn active_supports_remote_file_shortcut(&self) -> bool {
+        use nyaterm_files::file_browser::FileBrowserBackendKind;
+        matches!(
+            self.session.active_file_browser_backend(),
+            Some(FileBrowserBackendKind::Remote)
+        )
+    }
+
     pub(in crate::features) fn ensure_shortcut_interceptor(&mut self, cx: &mut Context<Self>) {
         if self.shell.runtime.shortcut_interceptor.is_some() || self.shell.main_window().is_none() {
             return;
@@ -285,6 +294,14 @@ impl NyaTermApp {
             ShortcutId::ShowAllCommands => {
                 self.toggle_quick_commands_panel(window, cx);
             }
+            ShortcutId::OpenRemoteFiles => {
+                if !self.active_supports_remote_file_shortcut() {
+                    return false;
+                }
+                self.ensure_panel_open(NavItem::Transfers, cx);
+                self.flush_transfer_panel_snapshot(cx);
+                cx.notify();
+            }
             ShortcutId::RenameFile => {
                 if self.selected_transfer_entries().len() == 1
                     && self.session.active_file_browser_backend().is_some()
@@ -417,6 +434,7 @@ impl NyaTermApp {
             .on_action(direct_handler!(ZoomOut, ZoomOut))
             .on_action(direct_handler!(ResetZoom, ResetZoom))
             .on_action(direct_handler!(OpenSettings, OpenSettings))
+            .on_action(direct_handler!(OpenRemoteFiles, OpenRemoteFiles))
             .on_action(direct_handler!(OpenChat, OpenChat))
             .on_action(direct_handler!(ShowAllCommands, ShowAllCommands))
             .on_action(direct_handler!(RenameFile, RenameFile))

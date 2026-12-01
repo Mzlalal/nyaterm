@@ -4115,6 +4115,7 @@
       "view": "檢視與佈局"
     },
     "shortcutLabels": {
+      "openRemoteFiles": "開啟遠端檔案瀏覽器",
       "commandNavPrev": "上一命令",
       "commandNavNext": "下一命令",
       "commandNavSelect": "选择命令块",

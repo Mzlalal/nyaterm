@@ -10,6 +10,8 @@ mod actions;
 pub(crate) use actions::*;
 
 pub(crate) const WORKSPACE_KEY_CONTEXT: &str = "NyaWorkspace";
+/// Key context emitted only when a session supports remote file browsing.
+pub(crate) const REMOTE_FILES_KEY_CONTEXT: &str = "RemoteFileWorkspace";
 pub(crate) const FILE_EXPLORER_KEY_CONTEXT: &str = "FileExplorer";
 pub(crate) const SAVED_CONNECTIONS_KEY_CONTEXT: &str = "SavedConnections";
 pub(crate) use nyaterm_ui::overlay::MODAL_KEY_CONTEXT;
@@ -55,6 +57,7 @@ pub(crate) enum ShortcutId {
     ResetZoom,
     OpenSettings,
     OpenChat,
+    OpenRemoteFiles,
     ShowAllCommands,
     RenameFile,
     UploadFile,
@@ -104,6 +107,7 @@ impl ShortcutId {
             Self::ResetZoom => "view.resetZoom",
             Self::OpenSettings => "view.openSettings",
             Self::OpenChat => "view.openChat",
+            Self::OpenRemoteFiles => "view.openRemoteFiles",
             Self::ShowAllCommands => "view.showAllCommands",
             Self::RenameFile => "fileExplorer.rename",
             Self::UploadFile => "fileExplorer.upload",
@@ -159,6 +163,7 @@ pub(crate) enum ShortcutNativeStatus {
 pub(crate) enum ShortcutScope {
     Global,
     Workspace,
+    RemoteFiles,
     Terminal,
     TextInput,
     FileExplorer,
@@ -171,6 +176,9 @@ impl ShortcutScope {
         match self {
             Self::Global => None,
             Self::Workspace => Some("NyaWorkspace && !Dialog && !NyaModal && !ScreenLocked"),
+            Self::RemoteFiles => {
+                Some("RemoteFileWorkspace && !Input && !Dialog && !NyaModal && !ScreenLocked")
+            }
             Self::Terminal => Some("Terminal && !Input && !Dialog && !NyaModal && !ScreenLocked"),
             Self::TextInput => Some("Input"),
             Self::FileExplorer => Some(FILE_EXPLORER_KEY_CONTEXT),
@@ -183,6 +191,8 @@ impl ShortcutScope {
         use ShortcutScope::*;
         match (self, other) {
             (Global, _) | (_, Global) => true,
+            (RemoteFiles, Workspace | Terminal | FileExplorer | SavedConnections)
+            | (Workspace | Terminal | FileExplorer | SavedConnections, RemoteFiles) => true,
             (Workspace, Workspace | Terminal | TextInput | FileExplorer | SavedConnections)
             | (Terminal | TextInput | FileExplorer | SavedConnections, Workspace) => true,
             _ => self == other,
@@ -385,7 +395,18 @@ macro_rules! shortcut {
     };
 }
 
-pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 44] = [
+pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
+    shortcut!(
+        OpenRemoteFiles,
+        FileExplorer,
+        "settings.shortcutLabels.openRemoteFiles",
+        RemoteFiles,
+        ShortcutKind::Direct,
+        "ctrl+b",
+        "meta+b",
+        Contextual,
+        "Shows the file browser for the active remote session."
+    ),
     shortcut!(
         TerminalCopy,
         Terminal,
@@ -1096,6 +1117,9 @@ fn scope_allows(scope: ShortcutScope, context_stack: &[KeyContext]) -> bool {
     }
     match scope {
         ShortcutScope::Global | ShortcutScope::Workspace => true,
+        ShortcutScope::RemoteFiles => {
+            has_context(REMOTE_FILES_KEY_CONTEXT) && !has_context("Input")
+        }
         // Search fields inherit Terminal from their parent surface, but must
         // keep their own editing shortcuts in both dispatch paths.
         ShortcutScope::Terminal => has_context("Terminal") && !has_context("Input"),
@@ -1231,6 +1255,7 @@ fn binding_for_action(
         ShortcutId::ResetZoom => binding!(ResetZoom),
         ShortcutId::OpenSettings => binding!(OpenSettings),
         ShortcutId::OpenChat => binding!(OpenChat),
+        ShortcutId::OpenRemoteFiles => binding!(OpenRemoteFiles),
         ShortcutId::ShowAllCommands => binding!(ShowAllCommands),
         ShortcutId::RenameFile => binding!(RenameFile),
         ShortcutId::UploadFile => binding!(UploadFile),
@@ -1508,7 +1533,7 @@ mod tests {
 
     #[test]
     fn registry_is_complete_unique_and_has_valid_platform_defaults() {
-        assert_eq!(SHORTCUT_REGISTRY.len(), 44);
+        assert_eq!(SHORTCUT_REGISTRY.len(), 45);
         let mut ids = HashSet::new();
         for definition in SHORTCUT_REGISTRY {
             assert!(ids.insert(definition.id));
@@ -1675,6 +1700,37 @@ mod tests {
                 .default_binding_for(ShortcutPlatform::MacOs)
                 .canonical(),
             "meta+w,meta+shift+w"
+        );
+    }
+
+    /// The file browser binding must not intercept local terminal input.
+    #[test]
+    fn remote_files_shortcut_is_limited_to_remote_workspaces() {
+        let keymap = ResolvedKeymap::resolve(&std::collections::HashMap::new());
+        let key = crate::shortcuts::parse_chord(if cfg!(target_os = "macos") {
+            "meta+b"
+        } else {
+            "ctrl+b"
+        })
+        .unwrap();
+        let contexts = |values: &[&str]| {
+            values
+                .iter()
+                .map(|value| KeyContext::parse(value).unwrap())
+                .collect::<Vec<_>>()
+        };
+        let resolve = |values| {
+            super::resolve_invocation(&keymap, key.keystroke(), &contexts(values))
+                .map(|invocation| invocation.id)
+        };
+        assert_eq!(resolve(&["NyaWorkspace", "Terminal"]), None);
+        assert_eq!(
+            resolve(&["NyaWorkspace", "RemoteFileWorkspace", "Terminal"]),
+            Some(ShortcutId::OpenRemoteFiles)
+        );
+        assert_eq!(
+            resolve(&["NyaWorkspace", "RemoteFileWorkspace", "Input"]),
+            None
         );
     }
 
