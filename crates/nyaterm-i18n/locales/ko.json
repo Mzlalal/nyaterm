@@ -2057,6 +2057,7 @@
     "goForward": "앞으로"
   },
   "fileTransfer": {
+    "batchUpload": "항목 %{count}개 업로드",
     "destinationDirectory": "대상 디렉터리: %{path}",
     "externalConflict": "원격 파일이 변경되었습니다. 업로드하면 현재 내용을 덮어씁니다. 로컬 변경 사항은 보존되었습니다.",
     "ftpWaiting": "FTP 연결 대기 중…",

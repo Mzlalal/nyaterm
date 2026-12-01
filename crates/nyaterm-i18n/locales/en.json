@@ -2057,6 +2057,7 @@
     "goForward": "Forward"
   },
   "fileTransfer": {
+    "batchUpload": "Upload %{count} items",
     "destinationDirectory": "Destination: %{path}",
     "externalConflict": "The remote file changed. Uploading will replace its current contents. Your local changes have been kept.",
     "ftpWaiting": "Waiting for an FTP connection…",

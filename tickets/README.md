@@ -9,7 +9,7 @@
 | [003 通过 GitHub Gist 同步已保存的连接和认证](003-gist-sync.md) | 已接入，待真实 Gist 往返验证 |
 | [004 拖放上传时显示远程目标目录](004-drop-upload-target.md) | 已实现，待 Windows 拖放验证 |
 | [005 在上传传输列表中显示目标目录](005-transfer-target.md) | 已实现，待界面验证 |
-| [006 将多文件和目录打包后上传并在远程解包](006-archive-upload.md) | 待办 |
+| [006 将多文件和目录打包后上传并在远程解包](006-archive-upload.md) | 已实现，待实际 SSH 服务验收 |
 | [007 修复长时间上传掉线并支持重试](007-upload-retry.md) | 待办 |
 | [008 为远程文件浏览器侧栏增加快捷键](008-file-sidebar-shortcut.md) | 待办 |
 | [009 快捷键设置支持清空绑定](009-clear-shortcut.md) | 待办 |

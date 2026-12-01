@@ -700,6 +700,7 @@ impl NyaTermApp {
         );
     }
 
+    /// Enqueue selected paths for the frozen target directory using its backend.
     fn enqueue_transfer_browser_upload_paths(
         &mut self,
         request: BrowserUploadRequest,
@@ -763,6 +764,22 @@ impl NyaTermApp {
             session_id,
             service,
         };
+        if total > 1
+            && matches!(
+                session.service,
+                nyaterm_files::file_browser::FileBrowserService::Remote(_)
+            )
+        {
+            let sources = paths
+                .into_iter()
+                .map(|path| {
+                    let name = transfer_upload_local_name(&path, fallback_name);
+                    (path, name)
+                })
+                .collect();
+            self.enqueue_archive_upload(session, sources, remote_path, path_options, cx);
+            return;
+        }
         let mut target_locks: HashMap<String, Arc<Mutex<()>>> = HashMap::new();
         for path in paths {
             let upload_name = transfer_upload_local_name(&path, fallback_name);

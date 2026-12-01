@@ -15,7 +15,8 @@ impl SftpPathCodec {
         self.encoding == other.encoding
     }
 
-    pub(super) fn is_utf8(&self) -> bool {
+    /// Report whether the encoded path can be used verbatim by an SSH shell command.
+    pub(crate) fn is_utf8(&self) -> bool {
         self.encoding == UTF_8
     }
 

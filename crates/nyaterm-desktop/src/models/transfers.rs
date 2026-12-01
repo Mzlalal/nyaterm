@@ -49,6 +49,10 @@ pub(crate) enum TransferJobKind {
         local_path: PathBuf,
         remote_path: String,
     },
+    UploadBatch {
+        sources: Vec<(PathBuf, String)>,
+        remote_directory: String,
+    },
     Rename {
         old_path: String,
         new_path: String,
@@ -173,6 +177,9 @@ impl TransferJobKind {
             Self::SendTo {
                 target_parent_path, ..
             } => Some(target_parent_path.clone()),
+            Self::UploadBatch {
+                remote_directory, ..
+            } => Some(remote_directory.clone()),
             _ => None,
         }
     }
@@ -284,6 +291,9 @@ impl TransferJobState {
             | TransferJobKind::ListChildren { remote_path }
             | TransferJobKind::ListDir { remote_path, .. } => remote_file_name(remote_path),
             TransferJobKind::Upload { local_path, .. } => local_file_name(local_path),
+            TransferJobKind::UploadBatch { sources, .. } => {
+                rust_i18n::t!("fileTransfer.batchUpload", count = sources.len()).to_string()
+            }
             TransferJobKind::Rename { new_path, .. } | TransferJobKind::Move { new_path, .. } => {
                 remote_file_name(new_path)
             }
@@ -317,6 +327,7 @@ impl TransferJobState {
             TransferJobKind::DragExport { .. }
                 | TransferJobKind::Download { .. }
                 | TransferJobKind::Upload { .. }
+                | TransferJobKind::UploadBatch { .. }
                 | TransferJobKind::SendTo { .. }
                 | TransferJobKind::OpenExternal { .. }
                 | TransferJobKind::ZmodemUpload { .. }

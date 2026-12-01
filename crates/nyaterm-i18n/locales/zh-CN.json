@@ -2057,6 +2057,7 @@
     "goForward": "前进"
   },
   "fileTransfer": {
+    "batchUpload": "上传 %{count} 项",
     "destinationDirectory": "目标目录：%{path}",
     "externalConflict": "远端文件已被修改。上传将覆盖其当前内容，本地修改已保留。",
     "ftpWaiting": "正在等待 FTP 连接…",

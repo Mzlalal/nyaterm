@@ -16,6 +16,117 @@ use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
 use std::time::Duration;
 
 impl NyaTermApp {
+    /// Enqueue one batch with the original paths retained for a retry.
+    pub(in crate::features) fn enqueue_archive_upload(
+        &mut self,
+        mut session: FileTransferSession,
+        sources: Vec<(PathBuf, String)>,
+        remote_directory: String,
+        path_options: SftpPathTransferOptions,
+        cx: &mut Context<Self>,
+    ) {
+        if let Err(error) = self.refresh_manual_transfer_session(&mut session) {
+            self.shell.set_status(error.to_string());
+            cx.notify();
+            return;
+        }
+        let id = self.transfer.next_transfer_job_id("sftp-upload-batch");
+        let control = SftpTransferControl::new();
+        self.transfer.enqueue_transfer_job(TransferJobState {
+            source_type: None,
+            id: id.clone(),
+            session_id: session.session_id,
+            kind: TransferJobKind::UploadBatch {
+                sources: sources.clone(),
+                remote_directory: remote_directory.clone(),
+            },
+            status: TransferJobStatus::Running,
+            detail: String::new(),
+            created_at_ms: TransferJobState::now_ms(),
+            display_name: String::new(),
+            entries: Vec::new(),
+            summary: None,
+            progress: None,
+            control: Some(control.clone()),
+            speed: Default::default(),
+        });
+        let options = self
+            .transfer
+            .bind_transfer_job_path_options(&id, path_options);
+        self.transfer
+            .bind_transfer_job_source(&id, &session.service);
+        self.start_archive_upload_job(
+            id,
+            session.service,
+            sources,
+            remote_directory,
+            control,
+            options,
+        );
+        cx.notify();
+    }
+
+    /// Dispatch a batch through one worker and publish the final destination listing.
+    fn start_archive_upload_job(
+        &mut self,
+        id: String,
+        service: nyaterm_files::file_browser::FileBrowserService,
+        sources: Vec<(PathBuf, String)>,
+        directory: String,
+        control: SftpTransferControl,
+        options: SftpPathTransferOptions,
+    ) {
+        let progress_tx = self.transfer.transfer_event_sender();
+        let finished_tx = self.transfer.transfer_event_sender();
+        self.submit_bulk_transfer_job(
+            "sftp-upload-batch",
+            id.clone(),
+            finished_tx.clone(),
+            move || {
+                let result = (|| {
+                    let nyaterm_files::file_browser::FileBrowserService::Remote(remote) = &service
+                    else {
+                        anyhow::bail!("batch upload requires SSH");
+                    };
+                    let mut events = TransferProgressEventSender::new(id.clone(), progress_tx);
+                    let summary = remote.upload_paths_to_directory(
+                        &sources,
+                        &directory,
+                        control,
+                        options,
+                        move |progress| events.send(progress),
+                    )?;
+                    match service.list_dir_path(&RemoteFilePath::new(&directory)) {
+                        Ok(entries) => Ok(TransferJobOutput::Uploaded {
+                            summary,
+                            parent_path: directory,
+                            entries,
+                        }),
+                        Err(error) => {
+                            let _ = finished_tx.unbounded_send(TransferJobResult {
+                                id: id.clone(),
+                                event: TransferJobEvent::FileRefreshFailed(error),
+                            });
+                            Ok(TransferJobOutput::Summary(summary))
+                        }
+                    }
+                })();
+                if let Err(error) = &result {
+                    crate::features::android::labels::log_file_error(
+                        "upload-batch",
+                        service.kind(),
+                        &id,
+                        error,
+                    );
+                }
+                let _ = finished_tx.unbounded_send(TransferJobResult {
+                    id,
+                    event: TransferJobEvent::FileFinished(result),
+                });
+            },
+        );
+    }
+
     /// Use clone_for_download_batch on these options for sibling downloads.
     pub(in crate::features) fn sftp_download_path_options(&self) -> SftpPathTransferOptions {
         let duplicate_policy = self.transfer.duplicate_policy();
@@ -553,6 +664,33 @@ impl NyaTermApp {
         }
 
         match kind {
+            TransferJobKind::UploadBatch {
+                sources,
+                remote_directory,
+            } => {
+                let options = self
+                    .transfer
+                    .transfer_job_retry_path_options(&job_id, self.sftp_download_path_options());
+                let control = SftpTransferControl::new();
+                let job = self
+                    .transfer
+                    .transfer_job_mut(&job_id)
+                    .expect("batch job was read from the same queue");
+                job.status = TransferJobStatus::Running;
+                job.detail.clear();
+                job.summary = None;
+                job.progress = None;
+                job.speed.reset();
+                job.control = Some(control.clone());
+                self.start_archive_upload_job(
+                    job_id,
+                    service,
+                    sources,
+                    remote_directory,
+                    control,
+                    options,
+                );
+            }
             TransferJobKind::Download {
                 remote_path,
                 raw_path_token,

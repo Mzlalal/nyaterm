@@ -12,6 +12,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+mod archive_upload;
 pub(crate) mod copy_inventory;
 pub(crate) mod copy_progress;
 #[cfg(test)]
@@ -1495,6 +1496,7 @@ impl RemoteFileService {
         }
     }
 
+    /// Upload a file or directory using the configured backend and conflict policy.
     pub fn upload_path_with_progress_and_path_options<F>(
         &self,
         local_path: impl Into<PathBuf>,
@@ -1508,6 +1510,42 @@ impl RemoteFileService {
     {
         let local_path = local_path.into();
         let remote_path = remote_path.as_ref().to_string();
+        if local_path
+            .symlink_metadata()
+            .is_ok_and(|metadata| metadata.is_dir())
+        {
+            let directory = crate::file_browser::transfer_paths::remote_parent_path(&remote_path);
+            let name = remote_path
+                .rsplit('/')
+                .next()
+                .unwrap_or_default()
+                .to_owned();
+            let progress = Arc::new(Mutex::new(progress));
+            if let Some(summary) = self.try_upload_archive(
+                &[(local_path.clone(), name)],
+                &directory,
+                &control,
+                &options,
+                progress.clone(),
+            )? {
+                return Ok(summary);
+            }
+            return self.upload_direct(local_path, remote_path, control, options, move |event| {
+                progress.lock().expect("archive progress mutex")(event);
+            });
+        }
+        self.upload_direct(local_path, remote_path, control, options, progress)
+    }
+
+    /// Dispatch the ordinary upload without attempting archive optimization.
+    fn upload_direct(
+        &self,
+        local_path: PathBuf,
+        remote_path: String,
+        control: SftpTransferControl,
+        options: SftpPathTransferOptions,
+        progress: impl FnMut(SftpTransferProgress) + Send + 'static,
+    ) -> anyhow::Result<SftpTransferSummary> {
         match self.backend()? {
             RemoteFileBackendKind::Sftp => self.sftp()?.upload_path_with_progress_and_path_options(
                 local_path,

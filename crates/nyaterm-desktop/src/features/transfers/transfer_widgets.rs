@@ -14,6 +14,7 @@ pub(in crate::features) fn duplicate_policy_label(policy: SftpDuplicatePolicy) -
     }
 }
 
+/// Describe the operation and its recorded target for transfer surfaces.
 pub(in crate::features) fn transfer_job_title(kind: &TransferJobKind) -> String {
     match kind {
         TransferJobKind::InitialDirectory => "List initial remote directory".to_string(),
@@ -36,6 +37,13 @@ pub(in crate::features) fn transfer_job_title(kind: &TransferJobKind) -> String 
             local_path,
             remote_path,
         } => format!("Upload {} -> {remote_path}", local_path.display()),
+        TransferJobKind::UploadBatch {
+            sources,
+            remote_directory,
+        } => format!(
+            "{} → {remote_directory}",
+            t!("fileTransfer.batchUpload", count = sources.len())
+        ),
         TransferJobKind::Rename {
             old_path, new_path, ..
         } => format!("Rename {old_path} -> {new_path}"),

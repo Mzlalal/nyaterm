@@ -2057,6 +2057,7 @@
     "goForward": "下一頁"
   },
   "fileTransfer": {
+    "batchUpload": "上傳 %{count} 個項目",
     "destinationDirectory": "目標目錄：%{path}",
     "externalConflict": "遠端檔案已被修改。上傳將覆寫其目前內容，本機修改已保留。",
     "ftpWaiting": "正在等待 FTP 連線…",

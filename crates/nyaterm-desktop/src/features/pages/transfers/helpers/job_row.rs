@@ -372,6 +372,7 @@ fn format_transfer_row_time(created_at_ms: u128) -> String {
 fn transfer_job_icon_path(kind: &TransferJobKind, _job: &TransferJobRowSnapshot) -> &'static str {
     match kind {
         TransferJobKind::Upload { .. }
+        | TransferJobKind::UploadBatch { .. }
         | TransferJobKind::ZmodemUpload { .. }
         | TransferJobKind::XmodemUpload { .. }
         | TransferJobKind::YmodemUpload { .. }
@@ -388,6 +389,7 @@ fn transfer_job_is_directory(job: &TransferJobRowSnapshot) -> bool {
 fn transfer_job_direction_color(kind: &TransferJobKind) -> gpui::Rgba {
     match kind {
         TransferJobKind::Upload { .. }
+        | TransferJobKind::UploadBatch { .. }
         | TransferJobKind::ZmodemUpload { .. }
         | TransferJobKind::XmodemUpload { .. }
         | TransferJobKind::YmodemUpload { .. }

@@ -85,7 +85,9 @@ pub(in crate::features::pages::transfers) fn transfer_job_can_retry(
         TransferJobStatus::Failed | TransferJobStatus::Cancelled
     ) && matches!(
         job.kind,
-        TransferJobKind::Download { .. } | TransferJobKind::Upload { .. }
+        TransferJobKind::Download { .. }
+            | TransferJobKind::Upload { .. }
+            | TransferJobKind::UploadBatch { .. }
     )
 }
 
