@@ -50,6 +50,18 @@ impl Default for TranslationSettings {
     }
 }
 
+impl TranslationSettings {
+    /// Clear credentials from translation providers removed from the application.
+    pub fn forget_retired_providers(&mut self) {
+        self.baidu_app_id.clear();
+        self.baidu_app_key = SecretString::default();
+        self.ali_app_id.clear();
+        self.ali_app_key = SecretString::default();
+        self.youdao_app_id.clear();
+        self.youdao_app_key = SecretString::default();
+    }
+}
+
 impl std::fmt::Debug for TranslationSettings {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter

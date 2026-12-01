@@ -519,9 +519,6 @@ impl NyaTermApp {
                     "google" => "translation.google",
                     "microsoft" => "translation.microsoft",
                     "deepl" => "translation.deepl",
-                    "baidu" => "translation.baidu",
-                    "ali" => "translation.ali",
-                    "youdao" => "translation.youdao",
                     _ => "translation.provider",
                 })
                 .to_string();
@@ -1199,10 +1196,7 @@ mod tests {
         let translation = item(&items, "Translate")
             .children()
             .expect("translation submenu");
-        assert_eq!(
-            labels(translation),
-            ["Google", "Microsoft", "DeepL", "Baidu", "Alibaba", "Youdao"]
-        );
+        assert_eq!(labels(translation), ["Google", "Microsoft", "DeepL"]);
         assert!(
             translation
                 .iter()

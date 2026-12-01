@@ -12,29 +12,17 @@ pub(in crate::features) enum TranslationProvider {
     Google,
     Microsoft,
     Deepl,
-    Baidu,
-    Ali,
-    Youdao,
 }
 
 impl TranslationProvider {
-    pub(in crate::features) const ALL: [Self; 6] = [
-        Self::Google,
-        Self::Microsoft,
-        Self::Deepl,
-        Self::Baidu,
-        Self::Ali,
-        Self::Youdao,
-    ];
+    /// Providers offered by the settings editor.
+    pub(in crate::features) const ALL: [Self; 3] = [Self::Google, Self::Microsoft, Self::Deepl];
 
     pub(in crate::features) fn id(self) -> &'static str {
         match self {
             Self::Google => "google",
             Self::Microsoft => "microsoft",
             Self::Deepl => "deepl",
-            Self::Baidu => "baidu",
-            Self::Ali => "ali",
-            Self::Youdao => "youdao",
         }
     }
 
@@ -43,9 +31,6 @@ impl TranslationProvider {
             Self::Google => "translation.google",
             Self::Microsoft => "translation.microsoft",
             Self::Deepl => "translation.deepl",
-            Self::Baidu => "translation.baidu",
-            Self::Ali => "translation.ali",
-            Self::Youdao => "translation.youdao",
         }
     }
 
@@ -54,9 +39,6 @@ impl TranslationProvider {
             Self::Google => "G",
             Self::Microsoft => "M",
             Self::Deepl => "D",
-            Self::Baidu => "百",
-            Self::Ali => "阿",
-            Self::Youdao => "有",
         }
     }
 
@@ -64,18 +46,6 @@ impl TranslationProvider {
         match self {
             Self::Google | Self::Microsoft => &[],
             Self::Deepl => &[TranslateInputField::DeeplApiKey],
-            Self::Baidu => &[
-                TranslateInputField::BaiduAppId,
-                TranslateInputField::BaiduAppKey,
-            ],
-            Self::Ali => &[
-                TranslateInputField::AliAppId,
-                TranslateInputField::AliAppKey,
-            ],
-            Self::Youdao => &[
-                TranslateInputField::YoudaoAppId,
-                TranslateInputField::YoudaoAppKey,
-            ],
         }
     }
 
@@ -87,15 +57,6 @@ impl TranslationProvider {
         match self {
             Self::Google | Self::Microsoft => ("", ""),
             Self::Deepl => ("", settings.deepl_api_key.expose_secret()),
-            Self::Baidu => (
-                &settings.baidu_app_id,
-                settings.baidu_app_key.expose_secret(),
-            ),
-            Self::Ali => (&settings.ali_app_id, settings.ali_app_key.expose_secret()),
-            Self::Youdao => (
-                &settings.youdao_app_id,
-                settings.youdao_app_key.expose_secret(),
-            ),
         }
     }
 
@@ -167,36 +128,12 @@ impl TranslationSettingsState {
 }
 
 impl TranslationFeatureState {
-    pub(in crate::features) fn settings_input_values(&self) -> [(TranslateInputField, String); 7] {
-        let settings = &self.settings;
-        let secret_draft = &self.secret_draft;
-        [
-            (
-                TranslateInputField::DeeplApiKey,
-                secret_draft.deepl_api_key.expose_secret().to_owned(),
-            ),
-            (
-                TranslateInputField::BaiduAppId,
-                settings.baidu_app_id.clone(),
-            ),
-            (
-                TranslateInputField::BaiduAppKey,
-                secret_draft.baidu_app_key.expose_secret().to_owned(),
-            ),
-            (TranslateInputField::AliAppId, settings.ali_app_id.clone()),
-            (
-                TranslateInputField::AliAppKey,
-                secret_draft.ali_app_key.expose_secret().to_owned(),
-            ),
-            (
-                TranslateInputField::YoudaoAppId,
-                settings.youdao_app_id.clone(),
-            ),
-            (
-                TranslateInputField::YoudaoAppKey,
-                secret_draft.youdao_app_key.expose_secret().to_owned(),
-            ),
-        ]
+    /// Provide the draft input for the retained credential-backed provider.
+    pub(in crate::features) fn settings_input_values(&self) -> [(TranslateInputField, String); 1] {
+        [(
+            TranslateInputField::DeeplApiKey,
+            self.secret_draft.deepl_api_key.expose_secret().to_owned(),
+        )]
     }
 
     pub(in crate::features) fn open_settings_editor(&mut self) {
@@ -337,12 +274,11 @@ mod tests {
         assert!(state.settings_view(None).expanded.is_none());
         state.toggle_settings_provider(TranslationProvider::Deepl);
         state.edit_input(TranslateInputField::DeeplApiKey, "draft-key".into());
-        state.toggle_settings_provider(TranslationProvider::Baidu);
         assert_eq!(
             state.settings_view(None).expanded,
-            Some(TranslationProvider::Baidu)
+            Some(TranslationProvider::Deepl)
         );
-        state.toggle_settings_provider(TranslationProvider::Baidu);
+        state.toggle_settings_provider(TranslationProvider::Deepl);
         assert!(state.settings_view(None).expanded.is_none());
         assert_eq!(
             state.pending_settings().deepl_api_key.expose_secret(),
@@ -358,29 +294,23 @@ mod tests {
         let mut state = editor();
         assert!(
             state
-                .begin_connection_test(TranslationProvider::Baidu)
+                .begin_connection_test(TranslationProvider::Deepl)
                 .is_none()
         );
-        state.edit_input(TranslateInputField::BaiduAppKey, "new-key".into());
+        state.edit_input(TranslateInputField::DeeplApiKey, "new-key".into());
         let row = state
             .settings_view(None)
             .providers
             .into_iter()
-            .find(|row| row.provider == TranslationProvider::Baidu)
+            .find(|row| row.provider == TranslationProvider::Deepl)
             .unwrap();
         assert!(row.has_secret);
-        assert!(!row.configured);
-        assert!(
-            state
-                .begin_connection_test(TranslationProvider::Baidu)
-                .is_none()
-        );
-        state.edit_input(TranslateInputField::BaiduAppId, "app".into());
+        assert!(row.configured);
         state.select_target_language("ja");
         let (token, settings) = state
-            .begin_connection_test(TranslationProvider::Baidu)
+            .begin_connection_test(TranslationProvider::Deepl)
             .unwrap();
-        assert_eq!(settings.baidu_app_key.expose_secret(), "new-key");
+        assert_eq!(settings.deepl_api_key.expose_secret(), "new-key");
         assert_eq!(settings.target_language, "ja");
         assert!(
             state
@@ -390,9 +320,9 @@ mod tests {
         state.finish_connection_test(token, true);
         state.replace_settings(settings, TranslationSecretDraft::default());
         let (_, settings) = state
-            .begin_connection_test(TranslationProvider::Baidu)
+            .begin_connection_test(TranslationProvider::Deepl)
             .unwrap();
-        assert_eq!(settings.baidu_app_key.expose_secret(), "new-key");
+        assert_eq!(settings.deepl_api_key.expose_secret(), "new-key");
     }
 
     #[test]
@@ -462,31 +392,29 @@ mod tests {
     }
 
     #[test]
-    fn translation_clear_is_a_reversible_draft_and_keeps_the_app_id() {
+    fn translation_clear_is_a_reversible_draft() {
         let original = TranslationSettings {
-            baidu_app_id: "app".into(),
-            baidu_app_key: "saved-key".into(),
+            deepl_api_key: "saved-key".into(),
             ..TranslationSettings::default()
         };
         let baseline_draft = TranslationSecretDraft::default();
         let mut state = TranslationFeatureState::new(original.clone());
-        state.clear_secret("baidu");
+        state.clear_secret("deepl");
         let view = state.settings_view(Some((&original, &baseline_draft)));
         let row = view
             .providers
             .iter()
-            .find(|row| row.provider == TranslationProvider::Baidu)
+            .find(|row| row.provider == TranslationProvider::Deepl)
             .unwrap();
         assert!(row.dirty);
         assert!(!row.configured);
         assert!(!row.has_secret);
-        assert_eq!(state.pending_settings().baidu_app_id, "app");
         state.replace_settings(original.clone(), baseline_draft.clone());
         let view = state.settings_view(Some((&original, &baseline_draft)));
         let row = view
             .providers
             .iter()
-            .find(|row| row.provider == TranslationProvider::Baidu)
+            .find(|row| row.provider == TranslationProvider::Deepl)
             .unwrap();
         assert!(!row.dirty);
         assert!(row.configured);

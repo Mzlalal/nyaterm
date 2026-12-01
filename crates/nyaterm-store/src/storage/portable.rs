@@ -415,6 +415,7 @@ impl ConnectionStore {
             .entities
             .extend(self.load_opaque_portable_entities()?);
         let mut settings = self.load_settings_value()?;
+        super::discard_retired_translation_fields(&mut settings);
         set_nested_json_value(
             &mut settings,
             &["security", "master_password"],
@@ -597,6 +598,7 @@ impl ConnectionStore {
             .collect::<BTreeMap<_, _>>();
         let mut sessions: SessionsConfig = read_snapshot_entity(snapshot, "sessions")?;
         let mut settings: serde_json::Value = read_snapshot_entity(snapshot, "settings")?;
+        super::discard_retired_translation_fields(&mut settings);
         let known_hosts: String = read_snapshot_entity(snapshot, "known_hosts")?;
         let vnc_known_hosts = snapshot
             .entities
@@ -700,15 +702,11 @@ impl ConnectionStore {
                     let mut translation: TranslationSettings =
                         serde_json::from_value(value.clone())?;
                     self.decrypt_translation_settings(&mut translation)?;
-                    for secret in [
-                        &mut translation.deepl_api_key,
-                        &mut translation.baidu_app_key,
-                        &mut translation.ali_app_key,
-                        &mut translation.youdao_app_key,
-                    ] {
-                        *secret =
-                            encrypt_string_secret(&crypto, master_key_token.as_deref(), secret)?;
-                    }
+                    translation.deepl_api_key = encrypt_string_secret(
+                        &crypto,
+                        master_key_token.as_deref(),
+                        &translation.deepl_api_key,
+                    )?;
                     replace_settings_field_preserving_unknown(
                         &mut current_settings,
                         "translation",
@@ -756,6 +754,7 @@ impl ConnectionStore {
             snapshot.meta.snapshot_kind == PortableSnapshotKind::Sync,
         );
 
+        super::discard_retired_translation_fields(&mut merged_settings);
         if snapshot.meta.snapshot_kind == PortableSnapshotKind::Backup && !has_local_master_password
         {
             // Backups omit the source master password. Keep imported provider
@@ -966,7 +965,8 @@ fn is_legacy_tauri_snapshot(snapshot: &RawPortableSnapshot) -> bool {
         .is_ok_and(|version| version.major < 2)
 }
 
-fn replace_settings_field_preserving_unknown<T: serde::Serialize>(
+/// Merge a typed settings field into its existing document, retaining unknown keys.
+pub(super) fn replace_settings_field_preserving_unknown<T: serde::Serialize>(
     settings: &mut serde_json::Value,
     field: &'static str,
     value: &T,

@@ -166,13 +166,12 @@ fn translation_clearing_credentials_updates_existing_inputs_and_cancel_restores_
     let _cleanup = crate::test_support::TestAppCleanup::new(&cx);
     let app = app(&mut cx, dir.path());
     app.update(&mut cx, |app, cx| {
-        app.apply_translate_input(TranslateInputField::BaiduAppId, "app-id".into(), cx);
-        app.apply_translate_input(TranslateInputField::BaiduAppKey, "draft-key".into(), cx);
+        app.apply_translate_input(TranslateInputField::DeeplApiKey, "draft-key".into(), cx);
         app.reset_translation_settings_inputs(cx);
-        app.clear_translation_secret("baidu", cx);
+        app.clear_translation_secret("deepl", cx);
         let key_id = format!(
             "translation.input.{}",
-            TranslateInputField::BaiduAppKey.input_key()
+            TranslateInputField::DeeplApiKey.input_key()
         );
         assert!(
             app.existing_text_input(key_id)
@@ -181,7 +180,6 @@ fn translation_clearing_credentials_updates_existing_inputs_and_cancel_restores_
                 .value(cx)
                 .is_empty()
         );
-        assert_eq!(app.translation.pending_settings().baidu_app_id, "app-id");
         app.cancel_settings(cx);
     });
     assert_eq!(
@@ -198,9 +196,8 @@ fn translation_apply_persists_credentials_and_rebases_inputs_then_cancel_restore
     let app = app(&mut cx, dir.path());
     app.update(&mut cx, |app, cx| {
         app.translation
-            .toggle_settings_provider(TranslationProvider::Baidu);
-        app.apply_translate_input(TranslateInputField::BaiduAppId, "saved-id".into(), cx);
-        app.apply_translate_input(TranslateInputField::BaiduAppKey, "saved-key".into(), cx);
+            .toggle_settings_provider(TranslationProvider::Deepl);
+        app.apply_translate_input(TranslateInputField::DeeplApiKey, "saved-key".into(), cx);
         app.reset_translation_settings_inputs(cx);
         assert!(app.pending_settings_validation_error().is_none());
         app.apply_settings_draft(false, cx);
@@ -215,16 +212,15 @@ fn translation_apply_persists_credentials_and_rebases_inputs_then_cancel_restore
         std::thread::sleep(Duration::from_millis(10));
     }
     let persisted = stored_settings(&mut cx, &app);
-    assert_eq!(persisted.baidu_app_id, "saved-id");
-    assert_eq!(persisted.baidu_app_key.expose_secret(), "saved-key");
+    assert_eq!(persisted.deepl_api_key.expose_secret(), "saved-key");
     app.update(&mut cx, |app, cx| {
         assert_eq!(
             app.translation.settings_view(None).expanded,
-            Some(TranslationProvider::Baidu)
+            Some(TranslationProvider::Deepl)
         );
         let key_id = format!(
             "translation.input.{}",
-            TranslateInputField::BaiduAppKey.input_key()
+            TranslateInputField::DeeplApiKey.input_key()
         );
         assert!(
             app.existing_text_input(key_id)
@@ -233,13 +229,13 @@ fn translation_apply_persists_credentials_and_rebases_inputs_then_cancel_restore
                 .value(cx)
                 .is_empty()
         );
-        app.clear_translation_secret("baidu", cx);
-        assert!(app.translation.pending_settings().baidu_app_key.is_empty());
+        app.clear_translation_secret("deepl", cx);
+        assert!(app.translation.pending_settings().deepl_api_key.is_empty());
         app.cancel_settings(cx);
         assert_eq!(
             app.translation
                 .pending_settings()
-                .baidu_app_key
+                .deepl_api_key
                 .expose_secret(),
             "saved-key"
         );

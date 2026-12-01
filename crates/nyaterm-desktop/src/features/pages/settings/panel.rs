@@ -2317,9 +2317,6 @@ mod tests {
             "translation-provider-google",
             "translation-provider-microsoft",
             "translation-provider-deepl",
-            "translation-provider-baidu",
-            "translation-provider-ali",
-            "translation-provider-youdao",
         ];
         for id in [
             "translation-editor-deepl",
@@ -2332,12 +2329,12 @@ mod tests {
         for id in provider_ids {
             assert!(vcx.debug_bounds(id).is_some());
         }
-        let expand = vcx.debug_bounds("translation-expand-baidu").unwrap();
+        let expand = vcx.debug_bounds("translation-expand-deepl").unwrap();
         vcx.simulate_click(expand.center(), Modifiers::default());
         draw(vcx);
         let key = format!(
             "translation.input.{}",
-            TranslateInputField::BaiduAppId.input_key()
+            TranslateInputField::DeeplApiKey.input_key()
         );
         let input = panel.read_with(vcx, |panel, _| panel.existing_text_input(&key).unwrap());
         vcx.update(|window, cx| {
@@ -2346,10 +2343,10 @@ mod tests {
         vcx.simulate_input("draft-app-id");
         draw(vcx);
         assert!(panel.read_with(vcx, |panel, _| panel.snapshot().unwrap().draft_dirty));
-        let collapse = vcx.debug_bounds("translation-expand-baidu").unwrap();
+        let collapse = vcx.debug_bounds("translation-expand-deepl").unwrap();
         vcx.simulate_click(collapse.center(), Modifiers::default());
         draw(vcx);
-        assert!(vcx.debug_bounds("translation-editor-baidu").is_none());
+        assert!(vcx.debug_bounds("translation-editor-deepl").is_none());
         let keystroke = gpui::Keystroke::parse("space").unwrap();
         vcx.simulate_event(gpui::KeyDownEvent {
             keystroke: keystroke.clone(),
@@ -2359,7 +2356,7 @@ mod tests {
         vcx.simulate_event(gpui::KeyUpEvent { keystroke });
         draw(vcx);
         assert!(
-            vcx.debug_bounds("translation-editor-baidu").is_some(),
+            vcx.debug_bounds("translation-editor-deepl").is_some(),
             "collapse must restore keyboard focus to the disclosure"
         );
         assert_eq!(
@@ -2383,12 +2380,8 @@ mod tests {
                 );
             }
             for id in [
-                "translation-field-baidu-app-id",
-                "translation-field-baidu-app-key",
-                "translation-expand-baidu",
+                "translation-field-deepl-api-key",
                 "translation-expand-deepl",
-                "translation-expand-ali",
-                "translation-expand-youdao",
             ] {
                 let bounds = vcx.debug_bounds(id).unwrap();
                 assert!(
@@ -2402,7 +2395,9 @@ mod tests {
         let expand = vcx.debug_bounds("translation-expand-deepl").unwrap();
         vcx.simulate_click(expand.center(), Modifiers::default());
         draw(vcx);
-        assert!(vcx.debug_bounds("translation-editor-baidu").is_none());
+        assert!(vcx.debug_bounds("translation-editor-deepl").is_none());
+        vcx.simulate_click(expand.center(), Modifiers::default());
+        draw(vcx);
         assert!(vcx.debug_bounds("translation-editor-deepl").is_some());
         assert_eq!(
             input.read_with(vcx, |input, cx| input.value(cx)),

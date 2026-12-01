@@ -1096,8 +1096,10 @@ impl ConnectionStore {
         Ok(true)
     }
 
+    /// Load active translation settings and remove retired provider data from the local document.
     pub fn load_translation_settings(&self) -> Result<TranslationSettings, StorageError> {
-        let value = self.load_settings_value()?;
+        let mut value = self.load_settings_value()?;
+        let retired = discard_retired_translation_fields(&mut value);
         let mut settings = value
             .get(SETTINGS_TRANSLATION_FIELD)
             .cloned()
@@ -1108,25 +1110,44 @@ impl ConnectionStore {
         if settings.target_language.trim().is_empty() {
             settings.target_language = TranslationSettings::default().target_language;
         }
+        if retired {
+            let txn = self.db.begin_write()?;
+            let raw = {
+                let table = txn.open_table(SETTINGS_TABLE)?;
+                table
+                    .get(SETTINGS_DEFAULT)?
+                    .map(|value| value.value().to_owned())
+            };
+            if let Some(raw) = raw {
+                let mut latest = deserialize_json(&raw)?;
+                if discard_retired_translation_fields(&mut latest) {
+                    write_json_in_txn(&txn, SETTINGS_TABLE, SETTINGS_DEFAULT, &latest)?;
+                }
+            }
+            txn.commit()?;
+        }
         Ok(settings)
     }
 
+    /// Save active translation settings, preserving unknown keys in the settings document.
     pub fn save_translation_settings(
         &self,
         next: TranslationSettings,
     ) -> Result<TranslationSettings, StorageError> {
         let current = self.load_translation_settings()?;
         let mut merged = merge_masked_translation_settings(&current, next);
+        merged.forget_retired_providers();
         if merged.target_language.trim().is_empty() {
             merged.target_language = TranslationSettings::default().target_language;
         }
         let encrypted = self.encrypt_translation_settings(merged.clone())?;
         let mut value = self.load_settings_value()?;
-        set_nested_json_value(
+        crate::storage::portable::replace_settings_field_preserving_unknown(
             &mut value,
-            &[SETTINGS_TRANSLATION_FIELD],
-            serde_json::to_value(encrypted)?,
-        );
+            SETTINGS_TRANSLATION_FIELD,
+            &encrypted,
+        )?;
+        discard_retired_translation_fields(&mut value);
         self.save_settings_value(&value)?;
         Ok(merged)
     }
@@ -1746,6 +1767,7 @@ impl ConnectionStore {
         Ok(settings)
     }
 
+    /// Decrypt the supported provider key and discard credentials from compatibility input.
     fn decrypt_translation_settings(
         &self,
         settings: &mut TranslationSettings,
@@ -1755,15 +1777,11 @@ impl ConnectionStore {
         let master_key_token = master_key_token.as_deref();
         settings.deepl_api_key =
             decrypt_legacy_plaintext_secret(&crypto, master_key_token, &settings.deepl_api_key)?;
-        settings.baidu_app_key =
-            decrypt_legacy_plaintext_secret(&crypto, master_key_token, &settings.baidu_app_key)?;
-        settings.ali_app_key =
-            decrypt_legacy_plaintext_secret(&crypto, master_key_token, &settings.ali_app_key)?;
-        settings.youdao_app_key =
-            decrypt_legacy_plaintext_secret(&crypto, master_key_token, &settings.youdao_app_key)?;
+        settings.forget_retired_providers();
         Ok(())
     }
 
+    /// Protect the retained provider key using the existing settings encryption format.
     fn encrypt_translation_settings(
         &self,
         mut settings: TranslationSettings,
@@ -1777,12 +1795,6 @@ impl ConnectionStore {
         let master_key_token = master_key_token.as_deref();
         settings.deepl_api_key =
             encrypt_string_secret(&crypto, master_key_token, &settings.deepl_api_key)?;
-        settings.baidu_app_key =
-            encrypt_string_secret(&crypto, master_key_token, &settings.baidu_app_key)?;
-        settings.ali_app_key =
-            encrypt_string_secret(&crypto, master_key_token, &settings.ali_app_key)?;
-        settings.youdao_app_key =
-            encrypt_string_secret(&crypto, master_key_token, &settings.youdao_app_key)?;
         Ok(settings)
     }
 
@@ -2500,6 +2512,30 @@ fn sort_connections(connections: &mut [SavedConnection]) {
     });
 }
 
+/// Drop exactly the stored IDs and secrets of providers removed from the application.
+fn discard_retired_translation_fields(settings: &mut serde_json::Value) -> bool {
+    // Known legacy translation fields, retained here so older documents can be migrated.
+    const RETIRED_FIELDS: &[&str] = &[
+        "baidu_app_id",
+        "baidu_app_key",
+        "ali_app_id",
+        "ali_app_key",
+        "youdao_app_id",
+        "youdao_app_key",
+    ];
+    let Some(translation) = settings
+        .get_mut(SETTINGS_TRANSLATION_FIELD)
+        .and_then(serde_json::Value::as_object_mut)
+    else {
+        return false;
+    };
+    let mut changed = false;
+    for key in RETIRED_FIELDS {
+        changed |= translation.remove(*key).is_some();
+    }
+    changed
+}
+
 fn default_settings_value() -> serde_json::Value {
     serde_json::json!({
         "general": {
@@ -2518,13 +2554,7 @@ fn default_settings_value() -> serde_json::Value {
         },
         "translation": {
             "target_language": "zh-CN",
-            "deepl_api_key": "",
-            "baidu_app_id": "",
-            "baidu_app_key": "",
-            "ali_app_id": "",
-            "ali_app_key": "",
-            "youdao_app_id": "",
-            "youdao_app_key": ""
+            "deepl_api_key": ""
         },
         "security": {
             "use_os_keyring": true,

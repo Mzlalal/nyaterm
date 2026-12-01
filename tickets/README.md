@@ -13,5 +13,5 @@
 | [007 修复长时间上传掉线并支持重试](007-upload-retry.md) | 已修复重试，待复现现场断线 |
 | [008 为远程文件浏览器侧栏增加快捷键](008-file-sidebar-shortcut.md) | 已实现 |
 | [009 快捷键设置支持清空绑定](009-clear-shortcut.md) | 已实现 |
-| [010 移除百度、阿里及有道翻译服务配置](010-trim-translators.md) | 待办 |
+| [010 移除百度、阿里及有道翻译服务配置](010-trim-translators.md) | 已实现 |
 | [011 将安装包标识改为 com.mzlalal.nyaterm](011-package-identity.md) | 待办 |

@@ -1,5 +1,5 @@
 use super::{TranslationEndpoints, translate_using};
-use nyaterm_core::{TranslationSettings, baidu_translate_signature, youdao_translate_signature};
+use nyaterm_core::TranslationSettings;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -177,64 +177,21 @@ fn microsoft_auth_token_is_used_for_the_following_translation_request() {
 }
 
 #[test]
-fn commercial_provider_dispatch_preserves_authentication_and_signed_forms() {
-    for (provider, body) in [
-        (
-            "deepl",
-            r#"{"translations":[{"text":"译文","detected_source_language":"EN"}]}"#,
-        ),
-        (
-            "baidu",
-            r#"{"from":"en","to":"zh","trans_result":[{"dst":"译文"}]}"#,
-        ),
-        (
-            "ali",
-            r#"{"Code":"200","Data":{"Translated":"译文","DetectedLanguage":"en"}}"#,
-        ),
-        (
-            "youdao",
-            r#"{"errorCode":"0","translation":["译文"],"l":"en2zh-CHS"}"#,
-        ),
-    ] {
-        let (endpoints, worker) = serve(vec![(200, body)]);
-        let result = translate_using(provider, "hello", "zh", &settings(), &endpoints).unwrap();
-        assert_eq!(result.translated, "译文");
-        let requests = worker.join().unwrap();
-        let request = &requests[0];
-        assert_eq!(request.method, "POST");
-        assert_eq!(request.path, format!("/{provider}"));
-        let form = url::form_urlencoded::parse(request.body.as_bytes())
-            .into_owned()
-            .collect::<HashMap<_, _>>();
-        match provider {
-            "deepl" => {
-                assert_eq!(
-                    request.headers.get("authorization").unwrap(),
-                    "DeepL-Auth-Key fixture-key:fx"
-                );
-                assert_eq!(form.get("target_lang").unwrap(), "ZH-HANS");
-            }
-            "baidu" => assert_eq!(
-                form.get("sign").unwrap(),
-                &baidu_translate_signature("fixture-app", "hello", &form["salt"], "fixture-key")
-            ),
-            "youdao" => assert_eq!(
-                form.get("sign").unwrap(),
-                &youdao_translate_signature(
-                    "fixture-app",
-                    "hello",
-                    &form["salt"],
-                    &form["curtime"],
-                    "fixture-key"
-                )
-            ),
-            "ali" => {
-                assert!(request.headers["authorization"].starts_with("ACS3-HMAC-SHA256"));
-                assert_eq!(request.headers["x-acs-action"], "TranslateGeneral");
-            }
-            _ => unreachable!(),
-        }
-    }
+fn deepl_dispatch_preserves_authentication() {
+    let (endpoints, worker) = serve(vec![(
+        200,
+        r#"{"translations":[{"text":"译文","detected_source_language":"EN"}]}"#,
+    )]);
+    let result = translate_using("deepl", "hello", "zh", &settings(), &endpoints).unwrap();
+    assert_eq!(result.translated, "译文");
+    let requests = worker.join().unwrap();
+    let request = &requests[0];
+    assert_eq!(request.method, "POST");
+    assert_eq!(request.path, "/deepl");
+    assert_eq!(
+        request.headers.get("authorization").unwrap(),
+        "DeepL-Auth-Key fixture-key:fx"
+    );
 }
 
 #[test]
@@ -261,7 +218,7 @@ fn invalid_input_and_missing_credentials_fail_before_network_io() {
             .unwrap_err()
             .contains("unsupported")
     );
-    for provider in ["deepl", "baidu", "ali", "youdao"] {
+    for provider in ["deepl"] {
         assert!(
             translate_using(
                 provider,
@@ -272,6 +229,24 @@ fn invalid_input_and_missing_credentials_fail_before_network_io() {
             )
             .unwrap_err()
             .contains("not configured")
+        );
+    }
+}
+
+/// Removed providers are rejected before any HTTP operation.
+#[test]
+fn retired_translation_providers_are_rejected() {
+    for provider in ["baidu", "ali", "youdao"] {
+        assert!(
+            translate_using(
+                provider,
+                "hello",
+                "zh",
+                &settings(),
+                &TranslationEndpoints::default()
+            )
+            .unwrap_err()
+            .contains("unsupported")
         );
     }
 }

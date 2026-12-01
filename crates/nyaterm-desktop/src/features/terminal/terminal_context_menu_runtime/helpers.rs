@@ -98,6 +98,7 @@ pub(super) fn urlencoding_minimal(input: &str) -> String {
     out
 }
 
+/// List active terminal translation actions, including DeepL when configured.
 pub(super) fn available_translation_providers(
     settings: &nyaterm_core::TranslationSettings,
 ) -> Vec<(String, String)> {
@@ -107,15 +108,6 @@ pub(super) fn available_translation_providers(
     ];
     if !settings.deepl_api_key.trim().is_empty() {
         providers.push(("deepl".to_string(), "DeepL".to_string()));
-    }
-    if !settings.baidu_app_id.trim().is_empty() && !settings.baidu_app_key.trim().is_empty() {
-        providers.push(("baidu".to_string(), "Baidu".to_string()));
-    }
-    if !settings.ali_app_id.trim().is_empty() && !settings.ali_app_key.trim().is_empty() {
-        providers.push(("ali".to_string(), "Aliyun".to_string()));
-    }
-    if !settings.youdao_app_id.trim().is_empty() && !settings.youdao_app_key.trim().is_empty() {
-        providers.push(("youdao".to_string(), "Youdao".to_string()));
     }
     providers
 }

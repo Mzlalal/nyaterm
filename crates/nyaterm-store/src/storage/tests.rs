@@ -6089,12 +6089,13 @@ fn invalid_legacy_receipt_prevents_a_partial_provider_save() {
 }
 
 #[test]
-fn translation_settings_read_legacy_plaintext_and_encrypt_on_save() {
+fn translation_settings_remove_retired_credentials_and_keep_deepl_encryption() {
     let dir = unique_temp_dir("translation-settings");
     let store = ConnectionStore::open(&dir).expect("store");
     let initial = serde_json::json!({
         "translation": {
             "target_language": "ja",
+            "future_provider": "keep",
             "deepl_api_key": "deepl-secret",
             "baidu_app_id": "baidu-id",
             "baidu_app_key": "baidu-secret",
@@ -6114,9 +6115,9 @@ fn translation_settings_read_legacy_plaintext_and_encrypt_on_save() {
         .expect("load translation settings");
     assert_eq!(loaded.target_language, "ja");
     assert_eq!(loaded.deepl_api_key, "deepl-secret");
-    assert_eq!(loaded.baidu_app_key, "baidu-secret");
-    assert_eq!(loaded.ali_app_key, "ali-secret");
-    assert_eq!(loaded.youdao_app_key, "youdao-secret");
+    assert_eq!(loaded.baidu_app_key, "");
+    assert_eq!(loaded.ali_app_key, "");
+    assert_eq!(loaded.youdao_app_key, "");
 
     let mut update = loaded.clone();
     update.deepl_api_key = nyaterm_core::MASKED_SECRET_VALUE.to_string().into();
@@ -6127,8 +6128,8 @@ fn translation_settings_read_legacy_plaintext_and_encrypt_on_save() {
         .expect("save translation settings");
     assert_eq!(saved.deepl_api_key, "deepl-secret");
     assert_eq!(saved.baidu_app_key, "");
-    assert_eq!(saved.ali_app_key, "ali-replacement");
-    assert_eq!(saved.youdao_app_key, "youdao-secret");
+    assert_eq!(saved.ali_app_key, "");
+    assert_eq!(saved.youdao_app_key, "");
     assert!(store.load_master_key_token().expect("master key").is_some());
 
     let raw = store
@@ -6140,15 +6141,17 @@ fn translation_settings_read_legacy_plaintext_and_encrypt_on_save() {
         raw_translation["deepl_api_key"].as_str(),
         Some("deepl-secret")
     );
-    assert_eq!(raw_translation["baidu_app_key"].as_str(), Some(""));
-    assert_ne!(
-        raw_translation["ali_app_key"].as_str(),
-        Some("ali-replacement")
-    );
-    assert_ne!(
-        raw_translation["youdao_app_key"].as_str(),
-        Some("youdao-secret")
-    );
+    for key in [
+        "baidu_app_id",
+        "baidu_app_key",
+        "ali_app_id",
+        "ali_app_key",
+        "youdao_app_id",
+        "youdao_app_key",
+    ] {
+        assert!(raw_translation.get(key).is_none(), "{key}");
+    }
+    assert_eq!(raw_translation["future_provider"].as_str(), Some("keep"));
     assert_eq!(
         json_path(&raw, &["general", "custom_general"]).and_then(|value| value.as_str()),
         Some("keep")
