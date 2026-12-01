@@ -15,6 +15,7 @@ use crate::theme::ThemePalette;
 use super::{transfer_job_can_retry, transfer_job_has_local_target, transfer_menu_position};
 
 impl NyaTermApp {
+    /// Show actions that match the selected transfer's current retry state.
     pub(in crate::features) fn transfer_job_menu_overlay(
         &mut self,
         cx: &mut Context<Self>,
@@ -60,6 +61,11 @@ impl NyaTermApp {
                     )
         });
         let can_open_target = job.as_ref().is_some_and(transfer_job_has_local_target);
+        let retry_label = if self.transfer.upload_restart_required(&state.job_id) {
+            t!("fileTransfer.restartUpload")
+        } else {
+            t!("fileTransfer.retry")
+        };
         let can_delete = self.can_delete_transfer_job(&state.job_id);
         let pause_id = state.job_id.clone();
         let resume_id = state.job_id.clone();
@@ -138,7 +144,7 @@ impl NyaTermApp {
                         .child(transfer_job_menu_button(
                             palette,
                             "transfer-job-menu-retry",
-                            t!("fileTransfer.retry"),
+                            retry_label,
                             can_retry,
                             cx.listener(move |this, _, window, cx| {
                                 this.transfer.close_transfer_job_menu();

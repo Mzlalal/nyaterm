@@ -534,15 +534,91 @@ impl NyaTermApp {
         cx.notify();
     }
 
+    /// Retry a failed transfer, reconnecting its original SSH session first if needed.
     pub(in crate::features) fn retry_transfer_job(
         &mut self,
         job_id: String,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let disconnected_upload = self.transfer.transfer_job(&job_id).and_then(|job| {
+            let session = job.session_id.as_deref()?;
+            (matches!(
+                job.status,
+                TransferJobStatus::Failed | TransferJobStatus::Cancelled
+            ) && matches!(
+                job.kind,
+                TransferJobKind::Upload { .. } | TransferJobKind::UploadBatch { .. }
+            ) && self.session.is_disconnected(session)
+                && self
+                    .session
+                    .metadata(session)
+                    .is_some_and(|metadata| metadata.ssh_config.is_some()))
+            .then(|| session.to_string())
+        });
+        if let Some(session) = disconnected_upload {
+            self.reconnect_for_upload_retry(session, job_id, window, cx);
+            return;
+        }
         self.retry_transfer_job_after_confirmation(job_id, false, window, cx);
     }
 
+    /// Wait for the reconnect to migrate the existing job before resolving its new file service.
+    fn reconnect_for_upload_retry(
+        &mut self,
+        session: String,
+        job_id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.session.start_reconnect_is_pending(&session) {
+            self.reconnect_session(session.clone(), window, cx);
+        }
+        if !self.session.start_reconnect_is_pending(&session) {
+            return;
+        }
+        cx.spawn_in(window, async move |this, cx| {
+            // The reconnect state owns any authentication prompt. This task observes the job only.
+            let Some(app) = this.upgrade() else { return };
+            loop {
+                let outcome = cx.update(|window, cx| {
+                    app.update(cx, |app, cx| {
+                        let Some(job) = app.transfer.transfer_job(&job_id) else {
+                            return false;
+                        };
+                        let Some(current_session) = job.session_id.as_deref() else {
+                            return false;
+                        };
+                        if !matches!(
+                            job.status,
+                            TransferJobStatus::Failed | TransferJobStatus::Cancelled
+                        ) {
+                            return false;
+                        }
+                        if !app.session.is_disconnected(current_session) {
+                            app.retry_transfer_job_after_confirmation(
+                                job_id.clone(),
+                                false,
+                                window,
+                                cx,
+                            );
+                            return false;
+                        }
+                        app.session.start_reconnect_is_pending(&session)
+                    })
+                });
+                if !matches!(outcome, Ok(true)) {
+                    break;
+                }
+                cx.background_executor()
+                    .timer(Duration::from_millis(200))
+                    .await;
+            }
+        })
+        .detach();
+    }
+
+    /// Recover the current file service and reuse the job's destination and partial-transfer options.
     fn retry_transfer_job_after_confirmation(
         &mut self,
         job_id: String,
@@ -663,6 +739,7 @@ impl NyaTermApp {
             return;
         }
 
+        self.transfer.bind_transfer_job_source(&job_id, &service);
         match kind {
             TransferJobKind::UploadBatch {
                 sources,

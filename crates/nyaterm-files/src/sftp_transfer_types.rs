@@ -423,6 +423,13 @@ impl SftpPathTransferOptions {
         !self.upload_runtime.retry_ready()
     }
 
+    /// Record an unsafe checkpoint error so the next retry offers a fresh destination check.
+    pub fn record_upload_failure(&self, error: &anyhow::Error) {
+        if error.is::<crate::sftp::upload_runtime::UploadRetryUnsafe>() {
+            self.upload_runtime.block();
+        }
+    }
+
     /// Call only after the user confirms restarting a stopped upload. Re-resolve
     /// every destination and ask again before replacing existing files. Old
     /// workers and retained options keep their original, blocked runtime.
@@ -554,6 +561,25 @@ mod tests {
     use std::sync::Arc;
 
     struct TestDuplicateResolver;
+
+    /// An unsafe checkpoint reported by the worker must survive to the queue's retry action.
+    #[test]
+    fn unsafe_upload_result_switches_the_retained_job_to_restart() {
+        let retained = SftpPathTransferOptions::default();
+        let worker = retained.with_transfer_options(retained.transfer_options().clone());
+        assert!(!retained.upload_restart_required());
+        worker.record_upload_failure(&anyhow::anyhow!("connection ended"));
+        assert!(!retained.upload_restart_required());
+        let error = anyhow::Error::new(crate::sftp::upload_runtime::UploadRetryUnsafe);
+        worker.record_upload_failure(&error);
+        assert!(retained.upload_restart_required());
+        let restarted = retained.restart_upload(
+            Arc::new(TestDuplicateResolver),
+            SftpTransferOptions::default(),
+        );
+        assert!(!restarted.upload_restart_required());
+        assert_eq!(restarted.duplicate_policy(), SftpDuplicatePolicy::Ask);
+    }
 
     impl SftpDuplicateResolver for TestDuplicateResolver {
         fn resolve_duplicate(

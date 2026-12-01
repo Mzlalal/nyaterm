@@ -1547,13 +1547,20 @@ impl RemoteFileService {
         progress: impl FnMut(SftpTransferProgress) + Send + 'static,
     ) -> anyhow::Result<SftpTransferSummary> {
         match self.backend()? {
-            RemoteFileBackendKind::Sftp => self.sftp()?.upload_path_with_progress_and_path_options(
-                local_path,
-                remote_path,
-                control,
-                options,
-                progress,
-            ),
+            RemoteFileBackendKind::Sftp => {
+                let retry_state = options.with_transfer_options(options.transfer_options().clone());
+                let result = self.sftp()?.upload_path_with_progress_and_path_options(
+                    local_path,
+                    remote_path,
+                    control,
+                    options,
+                    progress,
+                );
+                if let Err(error) = &result {
+                    retry_state.record_upload_failure(error);
+                }
+                result
+            }
             kind => {
                 let target = resolve_shell_upload_target(
                     self,

@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 #[error(
     "Upload retry refused: remote target state could not be verified; start a new upload to resolve the destination again"
 )]
-pub(super) struct UploadRetryUnsafe;
+pub(crate) struct UploadRetryUnsafe;
 
 #[derive(Clone, Default)]
 pub(crate) struct UploadRuntime {
@@ -155,7 +155,8 @@ impl UploadRuntime {
             .insert(key, target);
     }
 
-    pub(super) fn block(&self) {
+    /// Prevent reuse of an upload checkpoint when its ownership cannot be verified.
+    pub(crate) fn block(&self) {
         self.state.lock().expect("upload state lock").blocked = true;
     }
 

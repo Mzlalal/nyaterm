@@ -112,7 +112,11 @@ impl FileManagerWorkspace {
                         TransferJobStatus::Cancelled => QueueStatus::Cancelled,
                     },
                     can_pause: context.as_ref().is_none_or(|context| context.can_pause()),
-                    can_retry: context.is_some(),
+                    can_retry: context.is_some()
+                        || matches!(
+                            job.kind,
+                            TransferJobKind::Upload { .. } | TransferJobKind::UploadBatch { .. }
+                        ),
                 }
             })
             .collect();
