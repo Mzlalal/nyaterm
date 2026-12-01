@@ -398,6 +398,21 @@ impl CloudSyncFeatureState {
         self.status = t!("settings.syncSelectionEdited").to_string();
     }
 
+    /// Set the Gist preset in the current settings draft and invalidate any prior preview.
+    pub(in crate::features) fn select_connections_and_authentication(&mut self) {
+        use nyaterm_core::sync_schema::selection::{CloudSyncCategory, CloudSyncSelection};
+
+        // Preserve saved choices this version of the app does not recognize.
+        let preset = CloudSyncSelection::connections_and_authentication();
+        for category in CloudSyncCategory::ALL {
+            self.settings
+                .selection
+                .set(category, preset.enabled(category));
+        }
+        self.v4_preview = None;
+        self.status = t!("settings.syncSelectionEdited").to_string();
+    }
+
     pub(in crate::features) fn toggle_s3_virtual_host_style(&mut self) {
         self.settings.s3.virtual_host_style = !self.settings.s3.virtual_host_style;
         self.status = if self.settings.s3.virtual_host_style {

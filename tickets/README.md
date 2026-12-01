@@ -6,7 +6,7 @@
 | --- | --- |
 | [001 支持自定义应用图标](001-custom-app-icon.md) | 已实现，待端到端验证 |
 | [002 精简功能并移除 NVIDIA GPU 与昇腾 NPU 相关界面](002-trim-features.md) | 已下线入口，桌面专项回归通过 |
-| [003 通过 GitHub Gist 同步已保存的连接和认证](003-gist-sync.md) | 待办 |
+| [003 通过 GitHub Gist 同步已保存的连接和认证](003-gist-sync.md) | 已接入，待真实 Gist 往返验证 |
 | [004 拖放上传时显示远程目标目录](004-drop-upload-target.md) | 待办 |
 | [005 在上传传输列表中显示目标目录](005-transfer-target.md) | 待办 |
 | [006 将多文件和目录打包后上传并在远程解包](006-archive-upload.md) | 待办 |

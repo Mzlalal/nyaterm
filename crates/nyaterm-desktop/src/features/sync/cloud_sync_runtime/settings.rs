@@ -6,6 +6,18 @@ use crate::features::NyaTermApp;
 use crate::models::{CloudSyncInputField, SettingsTab};
 
 impl NyaTermApp {
+    /// Apply the connection and authentication preset to an editable GitHub Gist draft.
+    pub(in crate::features) fn select_gist_connections_and_authentication(
+        &mut self,
+        cx: &mut Context<Self>,
+    ) {
+        if self.cloud_sync_form_enabled() && self.cloud_sync.settings().provider == "github_gist" {
+            self.cloud_sync.select_connections_and_authentication();
+            self.request_settings_panel_refresh(cx);
+            cx.notify();
+        }
+    }
+
     pub(in crate::features) fn toggle_cloud_sync_category(
         &mut self,
         category: nyaterm_core::sync_schema::selection::CloudSyncCategory,

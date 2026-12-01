@@ -3362,6 +3362,7 @@
     "unread": "Não lido"
   },
   "settings": {
+    "gistConnectionsAuthentication": "Selecionar conexões e autenticação",
     "appIcon": "Ícone do aplicativo",
     "appIconDesc": "Escolha uma imagem para o aplicativo e a bandeja. Ela será redimensionada automaticamente.",
     "appIconSelect": "Escolher imagem",

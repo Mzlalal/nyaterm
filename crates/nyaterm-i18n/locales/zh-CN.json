@@ -3362,6 +3362,7 @@
     "unread": "未读"
   },
   "settings": {
+    "gistConnectionsAuthentication": "仅同步连接与安全认证",
     "appIcon": "应用图标",
     "appIconDesc": "选择图片作为应用和托盘图标，图片会自动缩放。",
     "appIconSelect": "选择图片",

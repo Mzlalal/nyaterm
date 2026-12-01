@@ -2,6 +2,7 @@ use super::{settings_form_row, settings_form_section, settings_switch_with_enabl
 use crate::features::pages::settings::panel::SettingsPanel;
 use gpui::{AnyElement, Context, IntoElement, SharedString, div, prelude::*};
 use nyaterm_core::sync_schema::selection::CloudSyncCategory;
+use nyaterm_ui::NyaButton;
 use rust_i18n::t;
 
 pub(super) fn label(category: CloudSyncCategory) -> SharedString {
@@ -23,6 +24,7 @@ pub(super) fn label(category: CloudSyncCategory) -> SharedString {
 }
 
 impl SettingsPanel {
+    /// Render category choices and the Gist-specific connection and authentication preset.
     pub(super) fn cloud_sync_selection_section(
         &mut self,
         enabled: bool,
@@ -30,6 +32,21 @@ impl SettingsPanel {
     ) -> AnyElement {
         let palette = self.theme_palette();
         let mut rows = div().flex().flex_col().gap_3();
+        if self.cloud_sync.settings().provider == "github_gist" {
+            rows = rows.child(
+                NyaButton::new(
+                    "gist-connections-authentication",
+                    t!("settings.gistConnectionsAuthentication"),
+                )
+                .form_control()
+                .disabled(!enabled)
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.with_app(cx, |app, cx| {
+                        app.select_gist_connections_and_authentication(cx)
+                    });
+                })),
+            );
+        }
         for category in CloudSyncCategory::ALL
             .into_iter()
             .filter(|category| *category != CloudSyncCategory::Notes)

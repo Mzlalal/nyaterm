@@ -94,6 +94,19 @@ impl CloudSyncCategory {
 pub struct CloudSyncSelection(BTreeMap<String, bool>);
 
 impl CloudSyncSelection {
+    /// Select saved connections and the credential resources they can reference.
+    pub fn connections_and_authentication() -> Self {
+        let mut selection = Self::only(CloudSyncCategory::Connections);
+        for category in [
+            CloudSyncCategory::Credentials,
+            CloudSyncCategory::SshKeys,
+            CloudSyncCategory::Totp,
+        ] {
+            selection.set(category, true);
+        }
+        selection
+    }
+
     pub fn only(category: CloudSyncCategory) -> Self {
         let mut selection = Self::default();
         for candidate in CloudSyncCategory::ALL {
@@ -187,6 +200,30 @@ impl CloudSyncSelection {
         projection
             .edited
             .retain(|field| self.includes(&field.resource.kind));
+    }
+}
+
+#[cfg(test)]
+mod preset_tests {
+    use super::{CloudSyncCategory, CloudSyncSelection};
+
+    /// The Gist preset includes referenced authentication without enabling other data classes.
+    #[test]
+    fn connection_preset_includes_only_connections_and_authentication() {
+        let selection = CloudSyncSelection::connections_and_authentication();
+        let enabled: Vec<_> = CloudSyncCategory::ALL
+            .into_iter()
+            .filter(|category| selection.enabled(*category))
+            .collect();
+        assert_eq!(
+            enabled,
+            [
+                CloudSyncCategory::Connections,
+                CloudSyncCategory::Credentials,
+                CloudSyncCategory::SshKeys,
+                CloudSyncCategory::Totp,
+            ]
+        );
     }
 }
 
