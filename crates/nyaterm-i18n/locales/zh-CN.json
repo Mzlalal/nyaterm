@@ -3362,6 +3362,11 @@
     "unread": "未读"
   },
   "settings": {
+    "appIcon": "应用图标",
+    "appIconDesc": "选择图片作为应用和托盘图标，图片会自动缩放。",
+    "appIconSelect": "选择图片",
+    "appIconReset": "恢复默认",
+    "appIconFailed": "无法更改应用图标。",
     "connectionTypes": "连接类型显示与排序",
     "connectionTypesDescription": "拖动排序，首项为默认类型。隐藏类型不影响已有连接。",
     "connectionTypesDefaultBadge": "默认",

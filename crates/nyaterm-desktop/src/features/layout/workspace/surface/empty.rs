@@ -45,6 +45,7 @@ impl NyaTermApp {
                             terminal_palette,
                             256.,
                             0.13,
+                            cx,
                         )))
                     })
                     .child(

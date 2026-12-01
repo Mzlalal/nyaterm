@@ -9,6 +9,7 @@ mod controller;
 pub(crate) use controller::idle_lock;
 pub(crate) use controller::mcp_http::HttpMcpView;
 pub(crate) use controller::native_menu;
+pub(crate) use controller::{app_icon_image, change_app_icon};
 mod process_state;
 mod recovery;
 pub(crate) mod session_hub;

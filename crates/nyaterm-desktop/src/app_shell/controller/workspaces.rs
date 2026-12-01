@@ -202,6 +202,10 @@ impl DesktopController {
                 cx.new(|cx| nya_root(shell, window, cx))
             },
         )?;
+        #[cfg(windows)]
+        if let Some(icons) = &self.app_icon.windows {
+            let _ = handle.update(cx, |_, window, _| icons.apply(window));
+        }
         let shell = shell_slot
             .borrow_mut()
             .take()

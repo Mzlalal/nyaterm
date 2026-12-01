@@ -1,5 +1,5 @@
 use gpui::{
-    AnyElement, App, ClickEvent, IntoElement, SharedString, Window, WindowControlArea, div,
+    AnyElement, App, ClickEvent, IntoElement, SharedString, Window, WindowControlArea, img,
     prelude::*, px,
 };
 pub(in crate::features) use nyaterm_ui::presentation::{
@@ -10,14 +10,29 @@ use super::child_window::ChildWindowChrome;
 use crate::theme::ThemePalette;
 use crate::window_chrome::WindowChrome;
 
-pub(in crate::features) fn logo_mark(palette: ThemePalette) -> impl IntoElement {
-    div()
-        .size(px(22.))
-        .flex_none()
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(nyaterm_ui::icons::nyaterm_app_icon(palette, 22.))
+/// Render the app badge with the installed profile icon when available.
+pub(in crate::features) fn nyaterm_app_icon(
+    palette: ThemePalette,
+    size: f32,
+    cx: &App,
+) -> AnyElement {
+    if let Some(image) = crate::app_shell::app_icon_image(cx) {
+        return img(image).size(px(size)).flex_none().into_any_element();
+    }
+    nyaterm_ui::icons::nyaterm_app_icon(palette, size).into_any_element()
+}
+
+/// Render the branding mark for the empty workspace.
+pub(in crate::features) fn nyaterm_logo_mark(
+    palette: ThemePalette,
+    size: f32,
+    opacity: f32,
+    cx: &App,
+) -> AnyElement {
+    if let Some(image) = crate::app_shell::app_icon_image(cx) {
+        return img(image).size(px(size)).flex_none().into_any_element();
+    }
+    nyaterm_ui::icons::nyaterm_logo_mark(palette, size, opacity).into_any_element()
 }
 
 pub(in crate::features) use nyaterm_ui::resize_handle::{

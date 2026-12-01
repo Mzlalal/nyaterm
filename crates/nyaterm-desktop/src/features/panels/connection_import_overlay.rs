@@ -417,7 +417,7 @@ impl NyaTermApp {
                                     cx,
                                 );
                             }))
-                            .child(nyaterm_app_icon(palette, 32.))
+                            .child(nyaterm_app_icon(palette, 32., cx))
                             .child(
                                 div()
                                     .min_w_0()

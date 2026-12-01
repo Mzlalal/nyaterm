@@ -3362,6 +3362,11 @@
     "unread": "未読"
   },
   "settings": {
+    "appIcon": "アプリのアイコン",
+    "appIconDesc": "アプリとトレイに使う画像を選択します。画像は自動で縮小されます。",
+    "appIconSelect": "画像を選択",
+    "appIconReset": "既定に戻す",
+    "appIconFailed": "アプリのアイコンを変更できませんでした。",
     "connectionTypes": "接続タイプの表示と順序",
     "connectionTypesDescription": "ドラッグして並べ替えます。先頭が既定の種類です。非表示にしても既存の接続には影響しません。",
     "connectionTypesDefaultBadge": "既定",

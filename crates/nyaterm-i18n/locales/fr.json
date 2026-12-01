@@ -3362,6 +3362,11 @@
     "unread": "Non lu"
   },
   "settings": {
+    "appIcon": "Icône de l’application",
+    "appIconDesc": "Choisissez une image pour l’application et la zone de notification. Elle sera redimensionnée automatiquement.",
+    "appIconSelect": "Choisir une image",
+    "appIconReset": "Rétablir l’icône par défaut",
+    "appIconFailed": "Impossible de modifier l’icône de l’application.",
     "connectionTypes": "Affichage et ordre des types de connexion",
     "connectionTypesDescription": "Glissez pour réordonner ; le premier type est utilisé par défaut. Masquer un type n’affecte pas les connexions existantes.",
     "connectionTypesDefaultBadge": "Par défaut",

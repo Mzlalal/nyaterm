@@ -3362,6 +3362,11 @@
     "unread": "未讀"
   },
   "settings": {
+    "appIcon": "應用程式圖示",
+    "appIconDesc": "選擇用於應用程式和系統匣的圖片，系統會自動調整大小。",
+    "appIconSelect": "選擇圖片",
+    "appIconReset": "恢復預設",
+    "appIconFailed": "無法變更應用程式圖示。",
     "connectionTypes": "連線類型顯示與排序",
     "connectionTypesDescription": "拖曳排序，首項為預設類型。隱藏類型不影響現有連線。",
     "connectionTypesDefaultBadge": "預設",

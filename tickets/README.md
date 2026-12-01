@@ -1,0 +1,17 @@
+# NyaTerm 优化 ticket
+
+按顺序推进。来源为本机《nyaterm优化.md》最新版，第 2 和第 11 项合并进 002。
+
+| Ticket | 状态 |
+| --- | --- |
+| [001 支持自定义应用图标](001-custom-app-icon.md) | 已实现，待端到端验证 |
+| [002 精简功能并移除 NVIDIA GPU 与昇腾 NPU 相关界面](002-trim-features.md) | 待办 |
+| [003 通过 GitHub Gist 同步已保存的连接和认证](003-gist-sync.md) | 待办 |
+| [004 拖放上传时显示远程目标目录](004-drop-upload-target.md) | 待办 |
+| [005 在上传传输列表中显示目标目录](005-transfer-target.md) | 待办 |
+| [006 将多文件和目录打包后上传并在远程解包](006-archive-upload.md) | 待办 |
+| [007 修复长时间上传掉线并支持重试](007-upload-retry.md) | 待办 |
+| [008 为远程文件浏览器侧栏增加快捷键](008-file-sidebar-shortcut.md) | 待办 |
+| [009 快捷键设置支持清空绑定](009-clear-shortcut.md) | 待办 |
+| [010 移除百度、阿里及有道翻译服务配置](010-trim-translators.md) | 待办 |
+| [011 将安装包标识改为 com.mzlalal.nyaterm](011-package-identity.md) | 待办 |

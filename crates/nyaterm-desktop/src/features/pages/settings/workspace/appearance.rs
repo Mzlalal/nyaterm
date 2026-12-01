@@ -85,6 +85,7 @@ impl SettingsPanel {
                         ),
                     )),
             ))
+            .child(self.app_icon_section(cx))
             .child(self.window_background_section(cx))
             .map(|element| {
                 #[cfg(target_os = "linux")]
@@ -210,6 +211,42 @@ impl SettingsPanel {
                         ),
                     )),
             ))
+    }
+
+    /// Show the active branding preview and the immediate profile-local actions.
+    fn app_icon_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        use crate::app_shell::{app_icon_image, change_app_icon};
+        use crate::features::view_widgets::nyaterm_app_icon;
+
+        let palette = self.theme_palette();
+        let custom = app_icon_image(cx).is_some();
+        settings_form_section(
+            palette,
+            Some(t!("settings.appIcon")),
+            Some(t!("settings.appIconDesc")),
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_3()
+                .child(nyaterm_app_icon(palette, 40., cx))
+                .child(appearance_icon_text_button(
+                    palette,
+                    "appearance-app-icon-select",
+                    "icons/conn/folder.svg",
+                    t!("settings.appIconSelect"),
+                    |_, window, cx| change_app_icon(false, window, cx),
+                ))
+                .when(custom, |row| {
+                    row.child(appearance_icon_text_button(
+                        palette,
+                        "appearance-app-icon-reset",
+                        "icons/fe/delete.svg",
+                        t!("settings.appIconReset"),
+                        |_, window, cx| change_app_icon(true, window, cx),
+                    ))
+                }),
+        )
     }
 
     fn appearance_font_stack_settings_section(

@@ -51,6 +51,11 @@ mod workspaces;
 #[cfg(test)]
 mod x11_tests;
 
+mod app_icon;
+#[cfg(windows)]
+mod windows_app_icon;
+
+pub(crate) use app_icon::{app_icon_image, change_app_icon};
 use auto_sync::AutoSyncCoordinator;
 #[cfg(test)]
 use bootstrap::should_enable_startup_screen_lock;
@@ -112,6 +117,8 @@ pub struct DesktopController {
     /// global, so only one window may hold a draft at a time.
     settings_owner: Option<WorkspaceId>,
     tray: Option<SystemTray>,
+    default_tray_image: Option<std::sync::Arc<nyaterm_preview::icons::TrayIconImage>>,
+    app_icon: app_icon::AppIconState,
     screen_locked: bool,
     idle_lock: idle_lock::IdleLockCoordinator,
     most_recent_workspace_id: Option<WorkspaceId>,
@@ -167,6 +174,8 @@ impl DesktopController {
             settings_owner: None,
             http_mcp: Default::default(),
             tray: None,
+            default_tray_image: None,
+            app_icon: Default::default(),
             screen_locked: false,
             idle_lock: idle_lock::IdleLockCoordinator::new(cx),
             recent_activations: RecentActivationCache::default(),
@@ -218,6 +227,7 @@ impl DesktopController {
         .detach();
         self.start_update_runtime(cx);
         self.start_auto_sync_runtime(cx);
+        self.load_app_icon(cx);
         self.start_tray(cx);
         Ok(())
     }

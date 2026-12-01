@@ -12,7 +12,7 @@ use time::{OffsetDateTime, UtcOffset, Weekday, macros::format_description};
 
 use crate::features::{
     NyaTermApp, formatting::format_rate, formatting::format_uptime, formatting::short_id,
-    view_widgets::connection_type_icon, view_widgets::logo_mark,
+    view_widgets::connection_type_icon, view_widgets::nyaterm_app_icon,
     view_widgets::window_control_button,
 };
 use crate::models::{HeaderStatusMode, WorkspaceTabId};
@@ -161,7 +161,7 @@ impl NyaTermApp {
                                 .items_center()
                                 .gap_2()
                                 .mr_2()
-                                .child(logo_mark(palette)),
+                                .child(nyaterm_app_icon(palette, 22., cx)),
                         )
                     })
                     .when(narrow_left, |this| {

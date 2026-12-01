@@ -4,6 +4,8 @@ use crate::features::NyaTermApp;
 use crate::features::sync::CloudSyncLiveState;
 use crate::models::NavItem;
 use gpui::{Context, Window};
+use nyaterm_preview::icons::TrayIconImage;
+use std::sync::Arc;
 #[cfg(target_os = "linux")]
 use std::time::Duration;
 use tray_icon::{
@@ -16,6 +18,11 @@ use model::{
     escape_menu_text,
 };
 
+struct TrayBranding {
+    image: Arc<TrayIconImage>,
+    custom: bool,
+}
+
 pub(crate) struct SystemTray {
     #[cfg(not(target_os = "linux"))]
     icon: TrayIcon,
@@ -27,21 +34,24 @@ pub(crate) struct SystemTray {
     update_pending: bool,
     #[cfg(target_os = "linux")]
     worker: Option<std::thread::JoinHandle<()>>,
+    #[cfg(target_os = "linux")]
+    branding: Arc<std::sync::Mutex<Option<TrayBranding>>>,
     // Only successfully installed menus are cached, so a failed rebuild is retried.
     snapshot: Option<TraySnapshot>,
     refresh_required: bool,
 }
 
 impl SystemTray {
+    /// Construct the native tray on its platform's owning thread.
     pub(crate) fn new(
         snapshot: TraySnapshot,
-        pixels: Vec<u8>,
-        width: u32,
-        height: u32,
+        image: Arc<TrayIconImage>,
+        custom: bool,
     ) -> Result<Self, String> {
+        let branding = TrayBranding { image, custom };
         #[cfg(not(target_os = "linux"))]
         {
-            let icon = build_tray(&snapshot, pixels, width, height)?;
+            let icon = build_tray(&snapshot, branding)?;
             Ok(Self {
                 icon,
                 snapshot: Some(snapshot),
@@ -50,7 +60,18 @@ impl SystemTray {
         }
         #[cfg(target_os = "linux")]
         {
-            linux_tray(snapshot, pixels, width, height)
+            linux_tray(snapshot, branding)
+        }
+    }
+
+    /// Replace the icon without rebuilding the tray menu or changing its identity.
+    pub(crate) fn set_branding(&self, image: Arc<TrayIconImage>, custom: bool) {
+        let branding = TrayBranding { image, custom };
+        #[cfg(not(target_os = "linux"))]
+        apply_tray_branding(&self.icon, branding);
+        #[cfg(target_os = "linux")]
+        {
+            *self.branding.lock().expect("tray branding lock") = Some(branding);
         }
     }
 
@@ -164,23 +185,37 @@ fn menu(snapshot: &TraySnapshot) -> Result<Menu, String> {
     Ok(menu)
 }
 
-fn build_tray(
-    snapshot: &TraySnapshot,
-    pixels: Vec<u8>,
-    width: u32,
-    height: u32,
-) -> Result<TrayIcon, String> {
-    let icon =
-        tray_icon::Icon::from_rgba(pixels, width, height).map_err(|error| error.to_string())?;
+/// Create the tray with macOS template rendering only for the bundled image.
+fn build_tray(snapshot: &TraySnapshot, branding: TrayBranding) -> Result<TrayIcon, String> {
+    let icon = native_tray_icon(&branding.image)?;
     let builder = TrayIconBuilder::new()
         .with_id(nyaterm_core::app_identity::AppFlavor::current().desktop_id())
         .with_tooltip(nyaterm_core::app_identity::AppFlavor::current().display_name())
         .with_icon(icon)
         .with_menu(Box::new(menu(snapshot)?))
         .with_menu_on_left_click(false);
-    #[cfg(target_os = "macos")]
-    let builder = builder.with_icon_as_template(true);
+    let builder = builder.with_icon_as_template(cfg!(target_os = "macos") && !branding.custom);
     builder.build().map_err(|error| error.to_string())
+}
+
+/// Convert the prepared RGBA buffer into a tray library icon.
+fn native_tray_icon(image: &TrayIconImage) -> Result<tray_icon::Icon, String> {
+    tray_icon::Icon::from_rgba(image.pixels.clone(), image.width, image.height)
+        .map_err(|error| error.to_string())
+}
+
+/// Apply prepared branding on the thread that owns the tray.
+fn apply_tray_branding(tray: &TrayIcon, branding: TrayBranding) {
+    let result = native_tray_icon(&branding.image).and_then(|icon| {
+        #[cfg(target_os = "macos")]
+        let result = tray.set_icon_with_as_template(Some(icon), !branding.custom);
+        #[cfg(not(target_os = "macos"))]
+        let result = tray.set_icon(Some(icon));
+        result.map_err(|error| error.to_string())
+    });
+    if let Err(error) = result {
+        tracing::warn!(custom = branding.custom, %error, "could not change tray icon");
+    }
 }
 
 impl NyaTermApp {
@@ -377,18 +412,16 @@ unsafe fn show_native_window(hwnd: windows_sys::Win32::Foundation::HWND) {
 }
 
 #[cfg(target_os = "linux")]
-fn linux_tray(
-    snapshot: TraySnapshot,
-    pixels: Vec<u8>,
-    width: u32,
-    height: u32,
-) -> Result<SystemTray, String> {
+/// Start the GTK tray worker and retain only the newest pending icon update.
+fn linux_tray(snapshot: TraySnapshot, initial: TrayBranding) -> Result<SystemTray, String> {
     let (updates, rx) = std::sync::mpsc::sync_channel::<TraySnapshot>(1);
     let (installed_tx, installed) = std::sync::mpsc::channel();
+    let branding = Arc::new(std::sync::Mutex::new(None));
+    let worker_branding = branding.clone();
     let worker = crate::thread_owner::spawn_joinable("nyaterm-tray", move || {
         let initialized = gtk::init()
             .map_err(|error| error.to_string())
-            .and_then(|_| build_tray(&snapshot, pixels, width, height));
+            .and_then(|_| build_tray(&snapshot, initial));
         let icon = match initialized {
             Ok(icon) => icon,
             Err(error) => {
@@ -400,6 +433,10 @@ fn linux_tray(
         loop {
             while gtk::events_pending() {
                 gtk::main_iteration_do(false);
+            }
+            let pending = worker_branding.lock().expect("tray branding lock").take();
+            if let Some(branding) = pending {
+                apply_tray_branding(&icon, branding);
             }
             match rx.recv_timeout(Duration::from_millis(20)) {
                 Ok(snapshot) => {
@@ -420,6 +457,7 @@ fn linux_tray(
         installed,
         update_pending: true,
         worker: Some(worker),
+        branding,
         snapshot: None,
         refresh_required: false,
     })

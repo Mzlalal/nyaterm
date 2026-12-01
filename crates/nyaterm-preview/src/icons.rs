@@ -57,6 +57,62 @@ pub fn detect_icon_mime(bytes: &[u8]) -> Result<&'static str, IconDecodeError> {
 /// Encoded byte limits belong to the caller so loading existing data URLs keeps
 /// its separate compatibility policy from importing a new file.
 pub fn decode_icon(bytes: &[u8]) -> Result<RasterImage, IconDecodeError> {
+    let mut pixels = decode_bounded_icon(bytes)?.thumbnail(128, 128).to_rgba8();
+    let (width, height) = pixels.dimensions();
+    for pixel in pixels.pixels_mut() {
+        pixel.0.swap(0, 2);
+    }
+    Ok(RasterImage {
+        pixels: Arc::new(pixels.into_raw()),
+        width,
+        height,
+    })
+}
+
+/// Normalize a supported image to a static square PNG for app branding.
+/// Preserve aspect ratio and alpha by centering the thumbnail on a transparent canvas.
+pub fn normalize_app_icon(bytes: &[u8]) -> Result<Vec<u8>, IconDecodeError> {
+    // Match the full-size logo on the empty workspace.
+    const SIDE: u32 = 256;
+
+    detect_icon_mime(bytes)?;
+    let thumbnail = decode_bounded_icon(bytes)?.thumbnail(SIDE, SIDE).to_rgba8();
+    let mut square = image::RgbaImage::new(SIDE, SIDE);
+    image::imageops::replace(
+        &mut square,
+        &thumbnail,
+        i64::from((SIDE - thumbnail.width()) / 2),
+        i64::from((SIDE - thumbnail.height()) / 2),
+    );
+    let mut png = Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgba8(square)
+        .write_to(&mut png, image::ImageFormat::Png)
+        .map_err(|_| IconDecodeError::InvalidOrOversizedImage)?;
+    Ok(png.into_inner())
+}
+
+/// Decode the local branding PNG at its canonical size.
+/// Enforce the stored shape before handing the raster to native UI adapters.
+pub fn decode_app_icon(bytes: &[u8]) -> Result<image::RgbaImage, IconDecodeError> {
+    // Limit decoding to the canvas written by the app icon importer.
+    const SIDE: u32 = 256;
+
+    let mut reader = image::ImageReader::with_format(Cursor::new(bytes), image::ImageFormat::Png);
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(SIDE);
+    limits.max_image_height = Some(SIDE);
+    reader.limits(limits);
+    let image = reader
+        .decode()
+        .map_err(|_| IconDecodeError::InvalidOrOversizedImage)?;
+    if image.width() != SIDE || image.height() != SIDE {
+        return Err(IconDecodeError::InvalidOrOversizedImage);
+    }
+    Ok(image.to_rgba8())
+}
+
+/// Decode a single icon frame within the shared input dimension and allocation limits.
+fn decode_bounded_icon(bytes: &[u8]) -> Result<image::DynamicImage, IconDecodeError> {
     let mut reader = image::ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
         .map_err(|_| IconDecodeError::InvalidFormat)?;
@@ -69,20 +125,9 @@ pub fn decode_icon(bytes: &[u8]) -> Result<RasterImage, IconDecodeError> {
         limits
     };
     reader.limits(limits);
-    let mut pixels = reader
+    reader
         .decode()
-        .map_err(|_| IconDecodeError::InvalidOrOversizedImage)?
-        .thumbnail(128, 128)
-        .to_rgba8();
-    let (width, height) = pixels.dimensions();
-    for pixel in pixels.pixels_mut() {
-        pixel.0.swap(0, 2);
-    }
-    Ok(RasterImage {
-        pixels: Arc::new(pixels.into_raw()),
-        width,
-        height,
-    })
+        .map_err(|_| IconDecodeError::InvalidOrOversizedImage)
 }
 
 #[cfg(test)]
@@ -92,6 +137,24 @@ mod tests {
     use image::{DynamicImage, ImageFormat, Rgb, RgbImage, Rgba, RgbaImage};
 
     use super::{IconDecodeError, decode_icon, detect_icon_mime};
+
+    /// App branding keeps the original proportions and alpha after a PNG round trip.
+    #[test]
+    fn app_icon_round_trip_centers_image_on_transparent_square() {
+        let source = encode(
+            DynamicImage::ImageRgba8(RgbaImage::from_pixel(400, 200, Rgba([11, 33, 77, 123]))),
+            ImageFormat::Png,
+        );
+        assert!(super::decode_app_icon(&source).is_err());
+        assert!(super::normalize_app_icon(b"invalid").is_err());
+        let png = super::normalize_app_icon(&source).unwrap();
+        let icon = super::decode_app_icon(&png).unwrap();
+        assert_eq!(icon.dimensions(), (256, 256));
+        assert_eq!(icon.get_pixel(0, 63), &Rgba([0, 0, 0, 0]));
+        assert_eq!(icon.get_pixel(0, 64), &Rgba([11, 33, 77, 123]));
+        assert_eq!(icon.get_pixel(255, 191), &Rgba([11, 33, 77, 123]));
+        assert_eq!(icon.get_pixel(255, 192), &Rgba([0, 0, 0, 0]));
+    }
 
     #[test]
     fn tray_icons_preserve_native_size_rgba_channels_and_alpha() {

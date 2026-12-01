@@ -8,6 +8,7 @@ use gpui::AppContext as _;
 use gpui::Context;
 use nyaterm_core::OpenWorkspaceRequest;
 use nyaterm_core::WorkspaceId;
+use std::sync::Arc;
 use std::time::Duration;
 
 pub(super) fn tray_click_shows_window(event: &tray_icon::TrayIconEvent) -> bool {
@@ -26,6 +27,7 @@ pub(super) fn tray_click_shows_window(event: &tray_icon::TrayIconEvent) -> bool 
 }
 
 impl DesktopController {
+    /// Start the tray with the profile override if it has already loaded.
     pub(super) fn start_tray(&mut self, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             let image = cx
@@ -49,8 +51,11 @@ impl DesktopController {
             let initialized = this
                 .update(cx, |controller, cx| {
                     let snapshot = controller.tray_snapshot(cx);
-                    controller.tray =
-                        SystemTray::new(snapshot, image.pixels, image.width, image.height).ok();
+                    let image = Arc::new(image);
+                    controller.default_tray_image = Some(image.clone());
+                    let custom = controller.app_icon.image.as_ref();
+                    let image = custom.map_or(image, |icon| icon.tray.clone());
+                    controller.tray = SystemTray::new(snapshot, image, custom.is_some()).ok();
                     controller.tray.is_some()
                 })
                 .unwrap_or(false);
@@ -70,6 +75,18 @@ impl DesktopController {
             }
         })
         .detach();
+    }
+
+    /// Apply the current profile override, or restore the bundled tray artwork.
+    pub(super) fn update_tray_branding(&self) {
+        let Some(tray) = &self.tray else { return };
+        let custom = self.app_icon.image.as_ref();
+        if let Some(image) = custom
+            .map(|icon| &icon.tray)
+            .or(self.default_tray_image.as_ref())
+        {
+            tray.set_branding(image.clone(), custom.is_some());
+        }
     }
 
     pub(super) fn tray_apps(

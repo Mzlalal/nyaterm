@@ -3362,6 +3362,11 @@
     "unread": "Não lido"
   },
   "settings": {
+    "appIcon": "Ícone do aplicativo",
+    "appIconDesc": "Escolha uma imagem para o aplicativo e a bandeja. Ela será redimensionada automaticamente.",
+    "appIconSelect": "Escolher imagem",
+    "appIconReset": "Restaurar padrão",
+    "appIconFailed": "Não foi possível alterar o ícone do aplicativo.",
     "connectionTypes": "Visibilidade e ordem do tipo de conexão",
     "connectionTypesDescription": "Arraste para reordenar; o primeiro tipo é o padrão. Ocultar tipos não afeta conexões existentes.",
     "connectionTypesDefaultBadge": "Padrão",
