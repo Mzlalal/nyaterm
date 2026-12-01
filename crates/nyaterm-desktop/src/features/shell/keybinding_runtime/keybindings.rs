@@ -11,6 +11,9 @@ impl NyaTermApp {
         use crate::shortcuts::{format_hotkey_for_display, shortcut_keys_for};
         let raw = shortcut_keys_for(id, &self.settings.summary().keybindings)
             .unwrap_or_else(|| fallback.to_string());
+        if raw.is_empty() {
+            return raw;
+        }
         let display = format_hotkey_for_display(&raw);
         display
             .split(" / ")
@@ -96,6 +99,20 @@ impl NyaTermApp {
         let mut keybindings = self.settings.summary().keybindings.clone();
         keybindings.remove(&shortcut_id);
         self.save_keybindings(keybindings, format!("shortcut {shortcut_id} reset"), cx);
+    }
+
+    /// Persist an explicit opt-out for the selected shortcut.
+    pub(in crate::features) fn clear_keybinding(
+        &mut self,
+        shortcut_id: String,
+        cx: &mut Context<Self>,
+    ) {
+        if crate::shortcuts::ShortcutId::parse(&shortcut_id).is_none() {
+            return;
+        }
+        let mut keybindings = self.settings.summary().keybindings.clone();
+        keybindings.insert(shortcut_id.clone(), String::new());
+        self.save_keybindings(keybindings, format!("shortcut {shortcut_id} cleared"), cx);
     }
 
     pub(in crate::features) fn reset_all_keybindings(&mut self, cx: &mut Context<Self>) {

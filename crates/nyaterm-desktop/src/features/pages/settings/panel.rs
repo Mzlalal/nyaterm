@@ -1945,6 +1945,15 @@ impl SettingsPanel {
     ) {
         self.with_app(cx, |app, cx| app.reset_keybinding(shortcut_id, cx));
     }
+
+    /// Clear the binding through the app so settings and the live keymap stay synchronized.
+    pub(in crate::features) fn clear_keybinding(
+        &mut self,
+        shortcut_id: String,
+        cx: &mut Context<Self>,
+    ) {
+        self.with_app(cx, |app, cx| app.clear_keybinding(shortcut_id, cx));
+    }
 }
 
 macro_rules! forward_app_action {

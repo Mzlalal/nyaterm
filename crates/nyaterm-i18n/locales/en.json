@@ -3364,6 +3364,8 @@
     "unread": "Unread"
   },
   "settings": {
+    "keybindingClear": "Clear",
+    "keybindingUnbound": "Unbound",
     "gistConnectionsAuthentication": "Select connections and authentication",
     "appIcon": "Application icon",
     "appIconDesc": "Choose an image for the app and tray. It will be resized automatically.",

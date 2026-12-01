@@ -3364,6 +3364,8 @@
     "unread": "未読"
   },
   "settings": {
+    "keybindingClear": "クリア",
+    "keybindingUnbound": "未割り当て",
     "gistConnectionsAuthentication": "接続と認証のみを選択",
     "appIcon": "アプリのアイコン",
     "appIconDesc": "アプリとトレイに使う画像を選択します。画像は自動で縮小されます。",

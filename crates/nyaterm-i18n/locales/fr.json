@@ -3364,6 +3364,8 @@
     "unread": "Non lu"
   },
   "settings": {
+    "keybindingClear": "Effacer",
+    "keybindingUnbound": "Non attribué",
     "gistConnectionsAuthentication": "Sélectionner les connexions et l’authentification",
     "appIcon": "Icône de l’application",
     "appIconDesc": "Choisissez une image pour l’application et la zone de notification. Elle sera redimensionnée automatiquement.",

@@ -141,6 +141,7 @@ impl SettingsPanel {
         let effective_keys =
             shortcut_keys_for(shortcut.id.as_str(), &self.settings.summary().keybindings)
                 .unwrap_or_else(|| shortcut.default_keys());
+        let is_unbound = effective_keys.is_empty();
         let issue = if is_recording {
             interaction
                 .pending_keys
@@ -225,7 +226,11 @@ impl SettingsPanel {
                     .text_size(px(10.))
                     .font_weight(FontWeight(600.))
                     .text_color(key_color)
-                    .child(format_hotkey_for_display(keys)),
+                    .child(if keys.is_empty() {
+                        t!("settings.keybindingUnbound").into_owned()
+                    } else {
+                        format_hotkey_for_display(keys)
+                    }),
             );
         } else {
             key_display = key_display.child(
@@ -238,6 +243,7 @@ impl SettingsPanel {
         }
         let shortcut_id = shortcut.id.as_str().to_string();
         let reset_shortcut_id = shortcut.id.as_str().to_string();
+        let clear_shortcut_id = shortcut.id.as_str().to_string();
 
         div()
             .rounded_md()
@@ -335,6 +341,15 @@ impl SettingsPanel {
                             reset_label,
                             cx.listener(move |this, _, _, cx| {
                                 this.reset_keybinding(reset_shortcut_id.clone(), cx);
+                            }),
+                        ))
+                    })
+                    .when(!is_unbound && !is_recording, |this| {
+                        this.child(settings_button(
+                            format!("keybinding-clear-{}", shortcut.id.as_str()),
+                            t!("settings.keybindingClear"),
+                            cx.listener(move |this, _, _, cx| {
+                                this.clear_keybinding(clear_shortcut_id.clone(), cx);
                             }),
                         ))
                     }),

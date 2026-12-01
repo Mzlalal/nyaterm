@@ -929,6 +929,8 @@ impl ResolvedKeymap {
         let mut accepted: Vec<(ShortcutId, ShortcutScope, ShortcutChord)> = Vec::new();
         for definition in SHORTCUT_REGISTRY {
             let binding = match overrides.get(definition.id.as_str()) {
+                // An empty persisted value disables the binding across keymap rebuilds.
+                Some(raw) if raw.is_empty() => continue,
                 Some(raw) => match ShortcutBinding::parse(raw) {
                     Ok(binding) => binding,
                     Err(error) => {
@@ -966,12 +968,15 @@ impl ResolvedKeymap {
         #[cfg(not(target_os = "macos"))]
         {
             let chord = parse_chord("ctrl+insert").expect("copy fallback must be valid");
-            if shortcut_conflict(
-                ShortcutScope::Terminal,
-                std::slice::from_ref(&chord),
-                &accepted,
-            )
-            .is_none()
+            if !overrides
+                .get(ShortcutId::TerminalCopy.as_str())
+                .is_some_and(String::is_empty)
+                && shortcut_conflict(
+                    ShortcutScope::Terminal,
+                    std::slice::from_ref(&chord),
+                    &accepted,
+                )
+                .is_none()
             {
                 if let Some(copy) = resolved
                     .shortcuts
@@ -1732,6 +1737,28 @@ mod tests {
             resolve(&["NyaWorkspace", "RemoteFileWorkspace", "Input"]),
             None
         );
+    }
+
+    /// Disabled bindings survive serialization and stay disabled until the override is reset.
+    #[test]
+    fn cleared_bindings_survive_reload_and_reset_to_defaults() {
+        let ids = [ShortcutId::OpenSettings, ShortcutId::TerminalCopy];
+        let mut overrides = std::collections::HashMap::new();
+        for id in ids {
+            overrides.insert(id.as_str().to_string(), String::new());
+        }
+        let json = serde_json::to_string(&overrides).unwrap();
+        let mut reloaded = serde_json::from_str(&json).unwrap();
+        let resolved = ResolvedKeymap::resolve(&reloaded);
+        for id in ids {
+            assert!(resolved.diagnostic(id).is_none());
+            assert!(!resolved.shortcuts.iter().any(|shortcut| shortcut.id == id));
+        }
+        super::reset_known_overrides(&mut reloaded);
+        let restored = ResolvedKeymap::resolve(&reloaded);
+        for id in ids {
+            assert!(restored.shortcuts.iter().any(|shortcut| shortcut.id == id));
+        }
     }
 
     #[test]

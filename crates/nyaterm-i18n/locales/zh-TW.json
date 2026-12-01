@@ -3364,6 +3364,8 @@
     "unread": "未讀"
   },
   "settings": {
+    "keybindingClear": "清除",
+    "keybindingUnbound": "未綁定",
     "gistConnectionsAuthentication": "僅同步連線與安全驗證",
     "appIcon": "應用程式圖示",
     "appIconDesc": "選擇用於應用程式和系統匣的圖片，系統會自動調整大小。",
