@@ -1890,7 +1890,7 @@
     "downloadSelected": "Download",
     "editPath": "Click to edit path",
     "emptyDirectory": "Empty",
-    "externalDropOverlayHint": "Files and folders will be uploaded via SFTP",
+    "externalDropOverlayHint": "Upload to %{path}",
     "externalDropOverlayTitle": "Drop to upload",
     "externalDropPathsRequired": "No local paths from this drag source. Use Upload Files or Upload Folder.",
     "externalDropTimeout": "Windows did not provide local paths. Use Upload Files or Upload Folder.",

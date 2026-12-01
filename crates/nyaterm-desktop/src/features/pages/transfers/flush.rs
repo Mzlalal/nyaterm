@@ -161,7 +161,9 @@ impl NyaTermApp {
             column_resize: *browser.column_resize,
             selected_remote_path: browser.selected_remote_path.clone(),
             selected_remote_paths: browser.selected_remote_paths.clone(),
-            external_drop_hover: browser.external_drop_hover,
+            external_drop_target: browser
+                .external_drop_hover
+                .then(|| self.normalized_transfer_browser_upload_target()),
             focus: browser.focus.clone(),
             rename,
             auto_sync_cwd_enabled,

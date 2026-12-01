@@ -797,7 +797,8 @@ impl NyaTermApp {
         }
     }
 
-    fn normalized_transfer_browser_upload_target(&self) -> String {
+    /// Resolve the current browser operation directory for both the drop hint and upload.
+    pub(in crate::features) fn normalized_transfer_browser_upload_target(&self) -> String {
         let target = self.transfer_browser_operation_target_directory();
         let value = target.trim();
         if value.is_empty() {

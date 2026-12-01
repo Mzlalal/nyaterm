@@ -1890,7 +1890,7 @@
     "downloadSelected": "Baixar",
     "editPath": "Clique para editar o caminho",
     "emptyDirectory": "Vazio",
-    "externalDropOverlayHint": "Arquivos e pastas serão carregados via SFTP",
+    "externalDropOverlayHint": "Enviar para %{path}",
     "externalDropOverlayTitle": "Solte para fazer upload",
     "externalDropPathsRequired": "Nenhum caminho local desta origem de arrastar. Use Carregar Arquivos ou Carregar Pasta.",
     "externalDropTimeout": "O Windows não forneceu caminhos locais. Use Carregar Arquivos ou Carregar Pasta.",

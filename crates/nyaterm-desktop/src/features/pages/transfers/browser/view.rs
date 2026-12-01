@@ -227,7 +227,10 @@ pub(in crate::features::pages::transfers) fn transfer_browser_view(
         let auto_cwd_tracking_available = can_transfer
             && browser.connection_id.is_some()
             && (browser.cwd_tracking.can_follow() || auto_sync_cwd);
-        let external_drop_hover = browser.external_drop_hover;
+        let external_drop_target = browser
+            .external_drop_target
+            .clone()
+            .filter(|_| can_transfer && !browser.local_backend);
         let rows: AnyElement = if browser.loading {
             div()
                 .flex()
@@ -781,7 +784,7 @@ pub(in crate::features::pages::transfers) fn transfer_browser_view(
                             )),
                     ),
             )
-            .when(external_drop_hover, |this| {
+            .when_some(external_drop_target, |this, target| {
                 this.child(
                     div()
                         .absolute()
@@ -818,7 +821,7 @@ pub(in crate::features::pages::transfers) fn transfer_browser_view(
                                     div()
                                         .text_xs()
                                         .text_color(rgb(palette.text_muted))
-                                        .child(t!("fileExplorer.externalDropOverlayHint")),
+                                        .child(t!("fileExplorer.externalDropOverlayHint", path = target)),
                                 ),
                         ),
                 )

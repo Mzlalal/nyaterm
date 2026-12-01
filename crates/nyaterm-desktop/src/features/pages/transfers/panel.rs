@@ -71,7 +71,7 @@ pub(in crate::features) struct TransferBrowserPresentation {
     pub column_resize: Option<TransferBrowserColumnResizeState>,
     pub selected_remote_path: Option<String>,
     pub selected_remote_paths: HashSet<String>,
-    pub external_drop_hover: bool,
+    pub external_drop_target: Option<String>,
     pub focus: FocusHandle,
     pub rename: Option<TransferRenameState>,
     pub auto_sync_cwd_enabled: bool,
