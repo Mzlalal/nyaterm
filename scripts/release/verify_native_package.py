@@ -411,10 +411,13 @@ def find_7zip() -> str:
 
 
 def verify_windows_installer_script(content: str, version: str) -> None:
+    """Check that the generated NSIS script declares the expected installer settings."""
     identity = package_native.release_identity(version)
     document_id = ("NyaTerm.SpiceConnection" if identity == package_native.STABLE_IDENTITY
                    else "NyaTerm.Preview.SpiceConnection")
     required = [
+        "ManifestDPIAware true",
+        "ManifestDPIAwareness System",
         f'Name "{identity.display_name}"',
         rf'InstallDir "$LOCALAPPDATA\Programs\{identity.display_name}"',
         f'InstallDirRegKey HKCU "{identity.windows_registry_key}" "InstallDir"',

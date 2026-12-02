@@ -512,6 +512,8 @@ def create_windows_packages(
             rf"""
             Unicode true
             RequestExecutionLevel user
+            ManifestDPIAware true
+            ManifestDPIAwareness System
             SetCompressor /SOLID lzma
 
             !include "MUI2.nsh"
