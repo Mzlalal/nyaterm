@@ -556,8 +556,8 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "settings.shortcutLabels.newSession",
         Workspace,
         ShortcutKind::Direct,
-        "ctrl+shift+t",
-        "meta+shift+t",
+        "",
+        "",
         Supported,
         "Opens saved connections."
     ),
@@ -567,8 +567,8 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "settings.shortcutLabels.openNewSessionMenu",
         Workspace,
         ShortcutKind::Direct,
-        "ctrl+shift+o",
-        "meta+shift+o",
+        "ctrl+t",
+        "meta+t",
         Supported,
         "Opens the new session menu."
     ),
@@ -611,8 +611,8 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "settings.shortcutLabels.closeTab",
         Workspace,
         ShortcutKind::Direct,
-        "ctrl+shift+w",
-        "meta+w,meta+shift+w",
+        "ctrl+w",
+        "meta+w",
         Supported,
         "Closes the active session."
     ),
@@ -677,8 +677,8 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "settings.shortcutLabels.duplicateSession",
         Workspace,
         ShortcutKind::Direct,
-        "ctrl+shift+d",
-        "meta+shift+d",
+        "",
+        "",
         Supported,
         "Duplicates the active session."
     ),
@@ -688,8 +688,8 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "settings.shortcutLabels.multiplexSsh",
         Workspace,
         ShortcutKind::Direct,
-        "ctrl+shift+m",
-        "meta+shift+m",
+        "",
+        "",
         Supported,
         "Creates a multiplexed SSH session."
     ),
@@ -699,8 +699,8 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "settings.shortcutLabels.duplicateSessionWithCommand",
         Workspace,
         ShortcutKind::Direct,
-        "ctrl+alt+d",
-        "meta+alt+d",
+        "",
+        "",
         Supported,
         "Opens the duplicate-and-run dialog."
     ),
@@ -710,8 +710,8 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "settings.shortcutLabels.multiplexSshWithCommand",
         Workspace,
         ShortcutKind::Direct,
-        "ctrl+alt+m",
-        "meta+alt+m",
+        "",
+        "",
         Supported,
         "Opens the multiplex-and-run dialog."
     ),
@@ -765,8 +765,8 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "settings.shortcutLabels.toggleRdpFullscreen",
         Workspace,
         ShortcutKind::Direct,
-        "ctrl+shift+alt+f11",
-        "ctrl+shift+alt+f11",
+        "",
+        "",
         Supported,
         "Toggles RDP fullscreen."
     ),
@@ -820,8 +820,8 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "settings.shortcutLabels.openChat",
         Workspace,
         ShortcutKind::Direct,
-        "ctrl+alt+i",
-        "meta+alt+i",
+        "",
+        "",
         Supported,
         "Focuses the AI panel."
     ),
@@ -853,8 +853,8 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "fileExplorer.upload",
         FileExplorer,
         ShortcutKind::Direct,
-        "f3",
-        "f3",
+        "",
+        "",
         Contextual,
         "Selects local files to upload to the current remote directory."
     ),
@@ -864,8 +864,8 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "fileExplorer.downloadSelected",
         FileExplorer,
         ShortcutKind::Direct,
-        "f4",
-        "f4",
+        "",
+        "",
         Contextual,
         "Downloads the selected remote entries."
     ),
@@ -886,8 +886,8 @@ pub(crate) const SHORTCUT_REGISTRY: [ShortcutDefinition; 45] = [
         "settings.shortcutLabels.lockScreen",
         Workspace,
         ShortcutKind::Direct,
-        "ctrl+shift+l",
-        "meta+shift+l",
+        "",
+        "",
         Supported,
         "Locks the workspace."
     ),
@@ -1529,13 +1529,14 @@ mod tests {
         FILE_EXPLORER_KEY_CONTEXT, MODAL_KEY_CONTEXT, OpenSettings, RenameFile, ResolvedKeymap,
         SCREEN_LOCKED_KEY_CONTEXT, SHORTCUT_REGISTRY, ShortcutBinding, ShortcutDiagnosticKind,
         ShortcutId, ShortcutInvocation, ShortcutPlatform, ShortcutScope, SwitchToTab, TerminalCopy,
-        TerminalPaste, WORKSPACE_KEY_CONTEXT, gpui_bindings, is_default_binding,
-        reset_known_overrides, resolve_invocation,
+        TerminalPaste, WORKSPACE_KEY_CONTEXT, gpui_bindings, reset_known_overrides,
+        resolve_invocation,
     };
     #[cfg(not(target_os = "macos"))]
     use super::{conflicting_shortcut, shortcut_keys_for};
     use std::collections::{HashMap, HashSet};
 
+    /// Checks registry coverage and the requested unbound default actions.
     #[test]
     fn registry_is_complete_unique_and_has_valid_platform_defaults() {
         assert_eq!(SHORTCUT_REGISTRY.len(), 45);
@@ -1547,7 +1548,18 @@ mod tests {
                 definition.default_binding().chords().is_empty(),
                 matches!(
                     definition.id,
-                    ShortcutId::NextTerminalGroup | ShortcutId::PreviousTerminalGroup
+                    ShortcutId::NextTerminalGroup
+                        | ShortcutId::PreviousTerminalGroup
+                        | ShortcutId::NewSession
+                        | ShortcutId::DuplicateSession
+                        | ShortcutId::MultiplexSsh
+                        | ShortcutId::DuplicateSessionWithCommand
+                        | ShortcutId::MultiplexSshWithCommand
+                        | ShortcutId::ToggleRdpFullscreen
+                        | ShortcutId::OpenChat
+                        | ShortcutId::UploadFile
+                        | ShortcutId::DownloadFiles
+                        | ShortcutId::LockScreen
                 )
             );
             assert_eq!(
@@ -1557,21 +1569,7 @@ mod tests {
         }
     }
 
-    #[test]
-    fn rdp_fullscreen_shortcut_is_ctrl_shift_alt_f11() {
-        let definition = SHORTCUT_REGISTRY
-            .iter()
-            .find(|definition| definition.id == ShortcutId::ToggleRdpFullscreen)
-            .expect("RDP fullscreen shortcut is registered");
-        assert_eq!(definition.id.as_str(), "view.toggleRdpFullscreen");
-        let binding = definition.default_binding();
-        let keystroke = binding.chords()[0].keystroke();
-        assert_eq!(keystroke.key, "f11");
-        assert!(keystroke.modifiers.control);
-        assert!(keystroke.modifiers.shift);
-        assert!(keystroke.modifiers.alt);
-    }
-
+    /// File transfer actions start unbound and accept scoped user bindings.
     #[gpui::test]
     fn file_transfer_shortcuts_are_scoped_and_can_be_rebound(cx: &mut gpui::TestAppContext) {
         let file_contexts = [
@@ -1596,6 +1594,16 @@ mod tests {
                 let keymap = Keymap::new(cx.update(|cx| gpui_bindings(&resolved, cx)));
                 let key = gpui::Keystroke::parse(if overridden { custom_key } else { default_key })
                     .unwrap();
+                if !overridden {
+                    assert!(resolve_invocation(&resolved, &key, &file_contexts).is_none());
+                    assert!(
+                        keymap
+                            .bindings_for_input(&[key], &file_contexts)
+                            .0
+                            .is_empty()
+                    );
+                    continue;
+                }
                 assert_eq!(
                     resolve_invocation(&resolved, &key, &file_contexts),
                     Some(ShortcutInvocation {
@@ -1694,18 +1702,25 @@ mod tests {
         }
     }
 
+    /// Close and new-session menu use the platform's standard shortcut modifier.
     #[test]
-    fn tauri_aligned_defaults_are_platform_specific() {
-        let close = SHORTCUT_REGISTRY
-            .iter()
-            .find(|item| item.id == ShortcutId::CloseTab)
-            .unwrap();
-        assert_eq!(
-            close
-                .default_binding_for(ShortcutPlatform::MacOs)
-                .canonical(),
-            "meta+w,meta+shift+w"
-        );
+    fn workspace_tab_defaults_are_platform_specific() {
+        for (id, key) in [
+            (ShortcutId::CloseTab, "w"),
+            (ShortcutId::OpenNewSessionMenu, "t"),
+        ] {
+            let definition = SHORTCUT_REGISTRY.iter().find(|item| item.id == id).unwrap();
+            for (platform, modifier) in [
+                (ShortcutPlatform::Windows, "ctrl"),
+                (ShortcutPlatform::Linux, "ctrl"),
+                (ShortcutPlatform::MacOs, "meta"),
+            ] {
+                assert_eq!(
+                    definition.default_binding_for(platform).canonical(),
+                    format!("{modifier}+{key}")
+                );
+            }
+        }
     }
 
     /// The file browser binding must not intercept local terminal input.
@@ -1761,11 +1776,12 @@ mod tests {
         }
     }
 
+    /// Invalid overrides are disabled and reserved bindings keep registry order.
     #[test]
     fn invalid_override_disables_and_conflicts_keep_registry_first() {
         let new_session_binding = SHORTCUT_REGISTRY
             .iter()
-            .find(|definition| definition.id == ShortcutId::NewSession)
+            .find(|definition| definition.id == ShortcutId::OpenNewSessionMenu)
             .expect("new session shortcut must be registered")
             .default_keys();
         let mut overrides = HashMap::new();
@@ -1778,7 +1794,9 @@ mod tests {
         ));
         assert!(matches!(
             resolved.diagnostic(ShortcutId::CloseTab),
-            Some(ShortcutDiagnosticKind::Conflict(ShortcutId::NewSession))
+            Some(ShortcutDiagnosticKind::Conflict(
+                ShortcutId::OpenNewSessionMenu
+            ))
         ));
         assert!(
             !resolved
@@ -1815,17 +1833,6 @@ mod tests {
                 .index,
             9
         );
-    }
-
-    #[test]
-    fn default_detection_accepts_any_default_alternative() {
-        let binding = ShortcutBinding::parse(if cfg!(target_os = "macos") {
-            "meta+shift+w"
-        } else {
-            "ctrl+shift+w"
-        })
-        .unwrap();
-        assert!(is_default_binding(ShortcutId::CloseTab, &binding));
     }
 
     #[test]

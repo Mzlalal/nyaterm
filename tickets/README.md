@@ -16,3 +16,4 @@
 | [010 移除百度、阿里及有道翻译服务配置](010-trim-translators.md) | 已实现 |
 | [011 将安装包标识改为 com.mzlalal.nyaterm](011-package-identity.md) | 已实现，待实际安装升级测试 |
 | [012 改善 Windows 安装器高 DPI 清晰度](012-installer-dpi.md) | 已实现 |
+| [013 调整默认快捷键](013-shortcut-defaults.md) | 已实现 |
