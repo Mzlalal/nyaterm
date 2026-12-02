@@ -32,12 +32,6 @@ impl DesktopController {
         cx.spawn(async move |this, cx| {
             let image = cx
                 .background_spawn(async {
-                    #[cfg(target_os = "macos")]
-                    let icon_bytes = include_bytes!(concat!(
-                        env!("CARGO_MANIFEST_DIR"),
-                        "/../nyaterm-app/resources/icons/tray-template.png"
-                    ));
-                    #[cfg(not(target_os = "macos"))]
                     let icon_bytes = include_bytes!(concat!(
                         env!("CARGO_MANIFEST_DIR"),
                         "/../nyaterm-app/resources/icons/32x32.png"
@@ -55,7 +49,7 @@ impl DesktopController {
                     controller.default_tray_image = Some(image.clone());
                     let custom = controller.app_icon.image.as_ref();
                     let image = custom.map_or(image, |icon| icon.tray.clone());
-                    controller.tray = SystemTray::new(snapshot, image, custom.is_some()).ok();
+                    controller.tray = SystemTray::new(snapshot, image).ok();
                     controller.tray.is_some()
                 })
                 .unwrap_or(false);
@@ -85,7 +79,7 @@ impl DesktopController {
             .map(|icon| &icon.tray)
             .or(self.default_tray_image.as_ref())
         {
-            tray.set_branding(image.clone(), custom.is_some());
+            tray.set_branding(image.clone());
         }
     }
 
