@@ -5,7 +5,7 @@
 //! [`AppSettingsSummary`]; document keys, field names and defaults are
 //! unchanged.
 
-use nyaterm_core::models::settings::TerminalWrapMode;
+use nyaterm_core::models::settings::{DEFAULT_UI_LANGUAGE, TerminalWrapMode};
 use nyaterm_core::models::window_decoration::WindowDecoration;
 use nyaterm_core::models::window_material::{WindowMaterial, default_window_background_opacity};
 use nyaterm_core::themes::appearance::{ThemeMode, default_dark_theme, default_light_theme};
@@ -113,6 +113,7 @@ impl ConnectionStore {
         Ok(())
     }
 
+    /// Reads UI settings from the existing document and supplies application defaults for missing values.
     pub fn load_app_settings_summary(&self) -> Result<AppSettingsSummary, StorageError> {
         let mut value = self.load_settings_value()?;
         nyaterm_core::models::settings::panel_visibility::migrate_legacy_panel_visibility(
@@ -172,7 +173,10 @@ impl ConnectionStore {
                     .clamp(0, 100)
             },
             // Tauri UiConfig.language (not translation.target_language).
-            language: json_string(&value, &["ui", "language"], "en"),
+            language: json_path(&value, &["ui", "language"])
+                .and_then(serde_json::Value::as_str)
+                .filter(|language| !language.trim().is_empty())
+                .map_or_else(|| DEFAULT_UI_LANGUAGE.to_owned(), str::to_owned),
             terminal_font_family: json_string(
                 &value,
                 &["appearance", "font_family"],
@@ -1901,8 +1905,12 @@ impl ConnectionStore {
         // so selecting pt-BR looked correct until the next startup reloaded `en`.
         // Aliases are resolved when the setting is read and applied by the UI.
         let language = settings.language.trim();
-        let language = if language.is_empty() { "en" } else { language };
-        set_nested_json_string(&mut value, &["ui", "language"], language.to_string());
+        let language = if language.is_empty() {
+            DEFAULT_UI_LANGUAGE
+        } else {
+            language
+        };
+        set_nested_json_string(&mut value, &["ui", "language"], language.to_owned());
         self.save_settings_value(&value)?;
         self.load_app_settings_summary()
     }

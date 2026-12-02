@@ -1,6 +1,9 @@
 pub mod connection_type_layout;
 pub mod panel_visibility;
 
+/// Interface locale used when the user has not selected a language.
+pub const DEFAULT_UI_LANGUAGE: &str = "zh-CN";
+
 /// Display policy only; applications retain control of the terminal's VT modes.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
@@ -834,7 +837,7 @@ impl Default for AppSettingsSummary {
             window_material: WindowMaterial::default(),
             window_decorations: WindowDecoration::default(),
             window_background_opacity: default_window_background_opacity(),
-            language: "zh-CN".to_string(),
+            language: DEFAULT_UI_LANGUAGE.to_owned(),
             terminal_font_family: "JetBrains Mono".to_string(),
             terminal_font_size: 16,
             cursor_style: default_cursor_style(),

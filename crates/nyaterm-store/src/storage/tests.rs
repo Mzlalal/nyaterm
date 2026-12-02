@@ -3619,11 +3619,13 @@ fn save_general_and_diagnostics_settings_roundtrip() {
     std::fs::remove_dir_all(dir).ok();
 }
 
+/// Empty settings start in Simplified Chinese and explicit language choices round-trip.
 #[test]
 fn save_general_settings_preserves_every_shipped_ui_language() {
     let dir = unique_temp_dir("settings-ui-language-roundtrip");
     let store = ConnectionStore::open(&dir).expect("store");
     let mut summary = store.load_app_settings_summary().expect("load");
+    assert_eq!(summary.language, "zh-CN");
 
     for language in ["en", "zh-CN", "zh-TW", "ja", "ko", "fr", "pt-BR"] {
         summary.language = language.to_string();
@@ -3650,7 +3652,7 @@ fn save_general_settings_preserves_every_shipped_ui_language() {
     let saved = store
         .save_general_settings(&summary)
         .expect("save blank language");
-    assert_eq!(saved.language, "en");
+    assert_eq!(saved.language, "zh-CN");
     drop(store);
     std::fs::remove_dir_all(dir).ok();
 }

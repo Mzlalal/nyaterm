@@ -17,3 +17,4 @@
 | [011 将安装包标识改为 com.mzlalal.nyaterm](011-package-identity.md) | 已实现，待实际安装升级测试 |
 | [012 改善 Windows 安装器高 DPI 清晰度](012-installer-dpi.md) | 已实现 |
 | [013 调整默认快捷键](013-shortcut-defaults.md) | 已实现 |
+| [014 首次启动默认使用简体中文](014-default-chinese.md) | 已实现 |
