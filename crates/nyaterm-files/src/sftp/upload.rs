@@ -6,14 +6,35 @@ use super::upload_runtime::{
 };
 use super::upload_source::UploadReader;
 use super::{
-    SftpPathCodec, SftpTransferControl, await_sftp_request, sftp_timestamp_secs,
-    sftp_upload_buffer_size,
+    SftpPathCodec, SftpTransferControl, await_sftp_request, sftp_error_category,
+    sftp_timestamp_secs, sftp_upload_buffer_size,
 };
 use crate::sftp_transfer_types::{SftpTransferOptions, SftpTransferProgress};
 use russh_sftp::client::SftpSession;
 use russh_sftp::protocol::{FileAttributes, OpenFlags};
 use std::path::Path;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
+
+/// Records the upload phase and queued byte count without logging paths or server text.
+fn upload_failure(
+    stage: &'static str,
+    bytes_queued: u64,
+    total_bytes: Option<u64>,
+    error: anyhow::Error,
+) -> anyhow::Error {
+    let category = sftp_error_category(&error);
+    if category == "cancelled" {
+        return error;
+    }
+    tracing::warn!(
+        stage,
+        category,
+        bytes_queued,
+        total_bytes,
+        "SFTP upload request failed"
+    );
+    error.context(format!("SFTP upload failed during {stage} ({category})"))
+}
 
 #[expect(clippy::too_many_arguments)]
 pub(super) async fn upload_local_file<F>(
@@ -78,6 +99,7 @@ where
 }
 
 #[expect(clippy::too_many_arguments)]
+/// Uploads through a verified handle and preserves the first failure across checkpoint cleanup.
 pub(super) async fn upload_reader_bytes<F>(
     sftp: &SftpSession,
     raw_path: Vec<u8>,
@@ -130,9 +152,11 @@ where
     };
     let (opened, original) = runtime
         .verify_handle(sftp, &remote, &raw_path, before.as_ref(), control)
-        .await?;
+        .await
+        .map_err(|error| upload_failure("open verification", 0, total_bytes, error))?;
     let mut uncertain = false;
     let mut drained = false;
+    let mut bytes = 0_u64;
     let result = async {
         if before.is_some() {
             let truncated = await_sftp_request(
@@ -147,10 +171,9 @@ where
                 .as_ref()
                 .err()
                 .is_some_and(|error| !confirmed_failure(error));
-            truncated?;
+            truncated.map_err(|error| upload_failure("truncate", bytes, total_bytes, error))?;
         }
         let mut buffer = vec![0_u8; sftp_upload_buffer_size(options)];
-        let mut bytes = 0_u64;
         progress(SftpTransferProgress {
             phase: None,
             remote_path: remote_path.to_string(),
@@ -171,7 +194,7 @@ where
                 .as_ref()
                 .err()
                 .is_some_and(|error| !confirmed_failure(error));
-            written?;
+            written.map_err(|error| upload_failure("write", bytes, total_bytes, error))?;
             control.wait_if_paused().await?;
             bytes += read as u64;
             progress(SftpTransferProgress {
@@ -189,7 +212,7 @@ where
             .as_ref()
             .err()
             .is_some_and(|error| !confirmed_failure(error));
-        flushed?;
+        flushed.map_err(|error| upload_failure("flush", bytes, total_bytes, error))?;
         drained = true;
         let metadata = finish_upload_metadata(
             &remote,
@@ -202,7 +225,7 @@ where
             .as_ref()
             .err()
             .is_some_and(|error| !confirmed_failure(error));
-        metadata?;
+        metadata.map_err(|error| upload_failure("permissions", bytes, total_bytes, error))?;
         if options.preserve_timestamps
             && let Some(metadata) = local_metadata.as_ref()
             && let Some(mtime) = metadata.modified().ok().and_then(sftp_timestamp_secs)
@@ -227,6 +250,10 @@ where
                 .as_ref()
                 .err()
                 .is_some_and(|error| !confirmed_failure(error));
+            if uncertain {
+                preserved
+                    .map_err(|error| upload_failure("timestamps", bytes, total_bytes, error))?;
+            }
         }
         Ok::<_, anyhow::Error>(bytes)
     }
@@ -258,11 +285,18 @@ where
         .file_checkpoint(sftp, &remote, &raw_path, &opened, control)
         .await;
     let closed = await_sftp_request(control, remote.shutdown()).await;
-    match (checkpoint, closed) {
-        (Ok(checkpoint), Ok(())) => runtime.finish_file(&raw_path, checkpoint),
-        _ => {
+    let verified = checkpoint
+        .map_err(|error| upload_failure("checkpoint verification", bytes, total_bytes, error))
+        .and_then(|checkpoint| {
+            closed
+                .map(|()| checkpoint)
+                .map_err(|error| upload_failure("close", bytes, total_bytes, error))
+        });
+    match verified {
+        Ok(checkpoint) => runtime.finish_file(&raw_path, checkpoint),
+        Err(error) => {
             runtime.block();
-            return result.and_then(|_| Err(UploadRetryUnsafe.into()));
+            return result.and(Err(error));
         }
     }
     result

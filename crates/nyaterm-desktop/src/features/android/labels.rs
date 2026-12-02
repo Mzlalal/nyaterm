@@ -123,7 +123,11 @@ pub(in crate::features) fn fatal_message(code: &str) -> Cow<'static, str> {
 }
 
 /// Preserve unrelated backends' diagnostics; Android errors never expose raw device output.
+/// Presents the operation failure while retaining the guidance for an unsafe upload retry.
 pub(in crate::features) fn file_error_message(error: &anyhow::Error) -> String {
+    if let Some(message) = nyaterm_files::sftp::upload_retry_error_message(error) {
+        return message;
+    }
     for cause in error.chain() {
         if let Some(error) = cause.downcast_ref::<nyaterm_android::mtp::Error>() {
             return match error {

@@ -20,3 +20,4 @@
 | [014 首次启动默认使用简体中文](014-default-chinese.md) | 已实现 |
 | [015 同步与备份左右工具栏布局](015-toolbar-layout.md) | 已实现，待真实 Gist 验收 |
 | [016 更换默认应用图标](016-default-logo.md) | 已实现 |
+| [017 排查 SFTP 上传中途停滞](017-sftp-upload-stall.md) | 首次失败诊断已修复，待原会话复测 |

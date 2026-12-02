@@ -922,6 +922,7 @@ fn link_retries_verify_the_link_and_referent_but_ignore_access_time() -> anyhow:
     Ok(())
 }
 
+/// A mid-upload timeout must remain visible after retry safety checks run.
 #[test]
 fn an_unacknowledged_write_timeout_cannot_be_cleared_by_a_later_flush() -> anyhow::Result<()> {
     let (service, files) = service("UTF-8");
@@ -936,26 +937,38 @@ fn an_unacknowledged_write_timeout_cannot_be_cleared_by_a_later_flush() -> anyho
         .unwrap()
         .sftp
         .set_timeout(1);
-    files
-        .lock()
-        .unwrap()
-        .request_delay
-        .insert(6, std::time::Duration::from_secs(2));
     let root = tempfile::tempdir()?;
     let local = root.path().join("source");
-    std::fs::write(&local, vec![105; 128 * 1024])?;
+    std::fs::write(&local, vec![105; 15 * 1024 * 1024])?;
     let (options, calls) = options(SftpDuplicateDecision::Overwrite, 2);
     let retained = options.with_transfer_options(options.transfer_options().clone());
+    let peer = files.clone();
+    // Stall future WRITE replies only after the transfer has queued roughly 6.5 MiB.
+    let stall_at = 13 * 512 * 1024;
     let error = service
         .upload_path_with_progress_and_path_options(
             &local,
             "/file",
             SftpTransferControl::new(),
             options,
-            |_| {},
+            move |progress| {
+                if progress.bytes_transferred >= stall_at {
+                    peer.lock()
+                        .unwrap()
+                        .request_delay
+                        .insert(6, std::time::Duration::from_secs(2));
+                }
+            },
         )
         .unwrap_err();
     assert!(error.is::<super::upload_runtime::UploadRetryUnsafe>());
+    assert!(super::sftp_error_is_timeout(&error));
+    let visible = super::upload_retry_error_message(&error).expect("upload error message");
+    assert!(
+        visible.starts_with("SFTP upload failed during write (timeout)"),
+        "{visible}"
+    );
+    assert_eq!(visible.matches("Upload retry refused").count(), 1);
     assert!(!retained.upload_runtime().retry_ready());
     assert_eq!(calls.load(Ordering::SeqCst), 0);
     assert_eq!(files.lock().unwrap().open_flags.len(), 1);

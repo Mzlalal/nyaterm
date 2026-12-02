@@ -2753,14 +2753,16 @@ impl SftpService {
                         })
                     }
                     .await;
-                    if upload_state
-                        .finish_directories(&sftp, &control)
-                        .await
-                        .is_err()
-                    {
+                    let verified = upload_state.finish_directories(&sftp, &control).await;
+                    if verified.is_err() {
                         upload_state.block();
                     }
                     close_upload_session(session, &upload_state).await;
+                    let result = result.and_then(|summary| {
+                        verified.map(|()| summary).map_err(|error| {
+                            error.context("SFTP upload directory verification failed")
+                        })
+                    });
                     if result.is_ok() && !upload_state.retry_ready() {
                         return Err(anyhow::Error::new(UploadRetryUnsafe));
                     }
@@ -2770,10 +2772,11 @@ impl SftpService {
                 match result {
                     Ok(summary) => return Ok(summary),
                     Err(error) if is_sftp_transfer_cancelled(&error) => return Err(error),
-                    Err(error)
-                        if error.is::<UploadRetryUnsafe>() || !upload_state.retry_ready() =>
-                    {
+                    Err(error) if error.is::<UploadRetryUnsafe>() => {
                         upload_state.block();
+                        return Err(error);
+                    }
+                    Err(error) if !upload_state.retry_ready() => {
                         return Err(error.context(UploadRetryUnsafe));
                     }
                     Err(error) => last_error = Some(error),
@@ -3103,6 +3106,7 @@ fn sftp_error_category(error: &anyhow::Error) -> &'static str {
     }
 }
 
+/// Recognizes timeouts from both the SFTP client and its async I/O adapter.
 fn sftp_error_is_timeout(error: &anyhow::Error) -> bool {
     error.chain().any(|cause| {
         matches!(
@@ -3111,6 +3115,26 @@ fn sftp_error_is_timeout(error: &anyhow::Error) -> bool {
         ) || cause
             .downcast_ref::<tokio::time::error::Elapsed>()
             .is_some()
+            || cause
+                .downcast_ref::<std::io::Error>()
+                .is_some_and(|error| error.kind() == std::io::ErrorKind::TimedOut)
+    })
+}
+
+/// Shows the upload failure before the retry restriction when both are available.
+pub fn upload_retry_error_message(error: &anyhow::Error) -> Option<String> {
+    error.downcast_ref::<UploadRetryUnsafe>()?;
+    let restriction = UploadRetryUnsafe.to_string();
+    let cause = error
+        .chain()
+        .map(ToString::to_string)
+        .filter(|message| message != &restriction)
+        .collect::<Vec<_>>()
+        .join(": ");
+    Some(if cause.is_empty() {
+        restriction
+    } else {
+        format!("{cause}. {restriction}")
     })
 }
 
