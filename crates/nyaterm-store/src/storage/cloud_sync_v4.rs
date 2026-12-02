@@ -170,6 +170,7 @@ fn project_entry(key: &str, bytes: Option<&[u8]>) -> Result<SyncProjection, Stor
         &SyncScope {
             preferences: true,
             keybindings: true,
+            activity_layout: true,
             ai: true,
             ..Default::default()
         },
@@ -1492,6 +1493,16 @@ fn reconstruct(
                 .filter(|value| value.is_string())
                 .ok_or_else(invalid)?;
             bindings.entry(action).or_insert_with(|| value.clone());
+        }
+    }
+    if scope.activity_layout {
+        use nyaterm_core::sync_schema::activity_layout;
+        for (id, record) in records(effective, activity_layout::KIND)? {
+            if id != activity_layout::ID {
+                return Err(invalid());
+            }
+            activity_layout::apply(settings, record.get("value").ok_or_else(invalid)?)
+                .map_err(StorageError::InvalidData)?;
         }
     }
     if scope.ai {

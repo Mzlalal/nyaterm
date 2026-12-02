@@ -604,6 +604,7 @@ impl NyaTermApp {
         );
     }
 
+    /// Refreshes live settings and catalogs after a backup import or cloud pull.
     pub(super) fn apply_store_refresh(
         &mut self,
         snapshot: BootstrapSnapshot,
@@ -618,6 +619,8 @@ impl NyaTermApp {
         shared_settings.ui_active_right_panel = local_settings.ui_active_right_panel.clone();
         shared_settings.ui_left_panel_collapsed = local_settings.ui_left_panel_collapsed;
         shared_settings.ui_right_panel_collapsed = local_settings.ui_right_panel_collapsed;
+        crate::models::ActivityBarLayoutState::complete_settings_layout(&mut shared_settings);
+        self.apply_saved_activity_bar_layout(&shared_settings, cx);
         self.update_custom_icons(snapshot.custom_icons, cx);
         self.connection_state
             .replace_loaded(snapshot.connections, snapshot.connection_groups);

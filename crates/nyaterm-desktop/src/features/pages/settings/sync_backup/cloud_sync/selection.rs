@@ -5,6 +5,7 @@ use nyaterm_core::sync_schema::selection::CloudSyncCategory;
 use nyaterm_ui::NyaButton;
 use rust_i18n::t;
 
+/// Resolves the display label for a sync category.
 pub(super) fn label(category: CloudSyncCategory) -> SharedString {
     match category {
         CloudSyncCategory::Connections => t!("settings.syncCategoryConnections"),
@@ -19,6 +20,7 @@ pub(super) fn label(category: CloudSyncCategory) -> SharedString {
         CloudSyncCategory::AiConfiguration => t!("settings.syncCategoryAiConfiguration"),
         CloudSyncCategory::AiSecrets => t!("settings.syncCategoryAiSecrets"),
         CloudSyncCategory::Keybindings => t!("settings.syncCategoryKeybindings"),
+        CloudSyncCategory::ActivityLayout => t!("settings.syncCategoryActivityLayout"),
     }
     .into()
 }

@@ -1,4 +1,5 @@
 //! Explicit cloud data boundary. Portable backups deliberately do not use this projection.
+pub mod activity_layout;
 pub mod ai;
 pub mod encryption;
 pub mod keybindings;
@@ -116,6 +117,8 @@ pub struct SyncScope {
     pub preferences: bool,
     pub ai: bool,
     pub keybindings: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub activity_layout: bool,
     pub trusted_hosts: bool,
 }
 
@@ -126,6 +129,7 @@ pub const FIXED_CLOUD_SYNC_SCOPE: SyncScope = SyncScope {
     preferences: false,
     ai: false,
     keybindings: false,
+    activity_layout: false,
     trusted_hosts: false,
 };
 
@@ -273,6 +277,7 @@ impl SyncScope {
             || (self.preferences && kind == "preference")
             || (self.ai && ai::KINDS.contains(&kind))
             || (self.keybindings && kind == "keybinding")
+            || (self.activity_layout && kind == activity_layout::KIND)
             || (self.trusted_hosts && matches!(kind, "known_host" | "vnc_known_host"))
     }
 }
@@ -681,6 +686,9 @@ pub fn apply_record(kind: &str, original: &Value, projected: &Value) -> Result<V
 /// Unknown registers remain in the causal document but never become business
 /// fields or local deletion observations on a client that cannot classify them.
 pub fn supports_field(kind: &str, field: &str) -> bool {
+    if kind == activity_layout::KIND {
+        return matches!(field, "$present" | "value");
+    }
     if trust::KINDS.contains(&kind) {
         return matches!(field, "$present" | "identity");
     }
@@ -956,6 +964,9 @@ pub fn project_entities(
         let settings: Value = serde_json::from_str(raw).map_err(|_| "Invalid sync settings")?;
         if scope.ai {
             ai::project_settings(&settings, &mut result)?;
+        }
+        if scope.activity_layout {
+            activity_layout::project(&settings, &mut result)?;
         }
         if let Some(themes) = settings
             .pointer("/appearance/custom_themes")

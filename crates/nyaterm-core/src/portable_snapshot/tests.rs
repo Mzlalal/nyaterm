@@ -155,6 +155,7 @@ fn detects_payload_hash_mismatch() {
     ));
 }
 
+/// Preserves the two activity rails in existing portable backup settings.
 #[test]
 fn settings_entity_preserves_activity_bar_hidden_items_and_panel_open_mode() {
     // The portable snapshot treats the settings document as an opaque,
@@ -165,6 +166,10 @@ fn settings_entity_preserves_activity_bar_hidden_items_and_panel_open_mode() {
         "ui": {
             "activity_bar_layout": {
                 "left_top": ["fileExplorer", "notes", "network"],
+                "left_bottom": ["plugins"],
+                "right_top": ["securityAuth", "savedConnections"],
+                "right_bottom": [],
+                "show_labels": true,
                 "hidden_items": ["gpuMonitor", "dockerManager"]
             },
             "panel_open_mode": "floating",
@@ -198,6 +203,19 @@ fn settings_entity_preserves_activity_bar_hidden_items_and_panel_open_mode() {
         serde_json::json!(["fileExplorer", "notes", "network"])
     );
     assert_eq!(parsed["ui"]["panel_open_mode"], "floating");
+    assert_eq!(
+        parsed["ui"]["activity_bar_layout"]["left_bottom"],
+        serde_json::json!(["plugins"])
+    );
+    assert_eq!(
+        parsed["ui"]["activity_bar_layout"]["right_top"],
+        serde_json::json!(["securityAuth", "savedConnections"])
+    );
+    assert_eq!(
+        parsed["ui"]["activity_bar_layout"]["right_bottom"],
+        serde_json::json!([])
+    );
+    assert_eq!(parsed["ui"]["activity_bar_layout"]["show_labels"], true);
     assert_eq!(parsed["ui"]["show_notes_panel"], true);
     assert_eq!(parsed["appearance"]["panel_multi_open"], true);
     validate_raw_snapshot(&decoded).expect("decoded snapshot remains valid");

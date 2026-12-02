@@ -19,10 +19,11 @@ pub enum CloudSyncCategory {
     AiConfiguration,
     AiSecrets,
     Keybindings,
+    ActivityLayout,
 }
 
 impl CloudSyncCategory {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::Connections,
         Self::Proxies,
         Self::Tunnels,
@@ -35,6 +36,7 @@ impl CloudSyncCategory {
         Self::AiConfiguration,
         Self::AiSecrets,
         Self::Keybindings,
+        Self::ActivityLayout,
     ];
 
     pub const fn key(self) -> &'static str {
@@ -51,6 +53,7 @@ impl CloudSyncCategory {
             Self::AiConfiguration => "ai_configuration",
             Self::AiSecrets => "ai_secrets",
             Self::Keybindings => "keybindings",
+            Self::ActivityLayout => "activity_layout",
         }
     }
 
@@ -82,6 +85,7 @@ impl CloudSyncCategory {
             }
             "ai_secret" => Self::AiSecrets,
             "keybinding" => Self::Keybindings,
+            super::activity_layout::KIND => Self::ActivityLayout,
             _ => return None,
         })
     }
@@ -184,6 +188,7 @@ impl CloudSyncSelection {
             .any(|category| self.enabled(category)),
             ai: self.enabled(CloudSyncCategory::AiConfiguration),
             keybindings: self.enabled(CloudSyncCategory::Keybindings),
+            activity_layout: self.enabled(CloudSyncCategory::ActivityLayout),
             ..Default::default()
         }
     }

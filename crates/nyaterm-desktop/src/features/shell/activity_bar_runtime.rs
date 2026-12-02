@@ -65,6 +65,46 @@ impl Render for ActivityBarDragPreview {
 }
 
 impl NyaTermApp {
+    /// Applies the saved activity-bar layout after a settings import or sync.
+    pub(in crate::features) fn apply_saved_activity_bar_layout(
+        &mut self,
+        settings: &nyaterm_core::AppSettingsSummary,
+        cx: &mut Context<Self>,
+    ) {
+        let next = ActivityBarLayoutState {
+            left_top: settings.ui_activity_bar_left_top.clone(),
+            left_bottom: settings.ui_activity_bar_left_bottom.clone(),
+            right_top: settings.ui_activity_bar_right_top.clone(),
+            right_bottom: settings.ui_activity_bar_right_bottom.clone(),
+            hidden_items: settings.ui_activity_bar_hidden_items.clone(),
+            show_labels: settings.ui_activity_bar_show_labels,
+        };
+        if next == *self.shell.activity_bar_layout() {
+            return;
+        }
+        let columns_changed = next.left_top != self.shell.activity_bar_layout().left_top
+            || next.left_bottom != self.shell.activity_bar_layout().left_bottom
+            || next.right_top != self.shell.activity_bar_layout().right_top
+            || next.right_bottom != self.shell.activity_bar_layout().right_bottom
+            || next.hidden_items != self.shell.activity_bar_layout().hidden_items;
+        self.shell.chrome.activity_bar_layout = next;
+        self.normalize_activity_bar_layout();
+        if columns_changed {
+            // Close stale panel placements when their owning rail may have moved.
+            self.shell.panels.left_open.clear();
+            self.shell.panels.right_open.clear();
+            self.shell.panels.active_left = None;
+            self.shell.panels.active_right = None;
+            self.shell.panels.clear_floating();
+            self.shell.panels.left_collapsed = true;
+            self.shell.panels.right_collapsed = true;
+            self.shell.chrome.activity_bar_context_menu = None;
+            self.sync_host_tools(cx);
+            self.sync_remote_panel_demand(cx);
+        }
+        cx.notify();
+    }
+
     pub(in crate::features) fn activity_side_has_items(&self, side: ActivitySide) -> bool {
         let zones = match side {
             ActivitySide::Left => [ActivityBarZone::LeftTop, ActivityBarZone::LeftBottom],

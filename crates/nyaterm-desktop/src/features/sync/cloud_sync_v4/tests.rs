@@ -266,6 +266,7 @@ fn old_optional_switches_cannot_upload_or_apply_extra_data() {
         preferences: true,
         ai: true,
         keybindings: true,
+        activity_layout: false,
         trusted_hosts: true,
     };
     for store in [&sa, &sb] {

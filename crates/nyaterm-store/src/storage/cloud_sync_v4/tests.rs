@@ -590,6 +590,7 @@ fn old_scope_settings_round_trip_but_cannot_authorize_a_vault_apply() {
         preferences: true,
         ai: true,
         keybindings: true,
+        activity_layout: false,
         trusted_hosts: true,
     };
     store.save_cloud_sync_settings(settings.clone()).unwrap();

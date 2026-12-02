@@ -142,6 +142,49 @@ fn selected_sync_round_trips_basic_and_secret_data_and_retains_disabled_local_ed
     );
 }
 
+/// Sends only the toolbar layout and applies it on a second device through encrypted sync.
+#[test]
+fn selected_sync_round_trips_activity_bar_layout() {
+    let remote = TestConfigDir::new("nyaterm-layout-remote");
+    let source_dir = TestConfigDir::new("nyaterm-layout-source");
+    let target_dir = TestConfigDir::new("nyaterm-layout-target");
+    let (source, mut settings, options) = setup(&source_dir, &remote);
+    let (target, _, target_options) = setup(&target_dir, &remote);
+    settings.selection = CloudSyncSelection::only(CloudSyncCategory::ActivityLayout);
+    for store in [&source, &target] {
+        let settings = settings.clone();
+        store
+            .request_fn(StoreDomain::CloudSync, move |store| {
+                store.save_cloud_sync_settings(settings)
+            })
+            .unwrap();
+    }
+    source
+        .request_fn(StoreDomain::CloudSync, |store| {
+            let mut summary = store.load_app_settings_summary()?;
+            summary.ui_activity_bar_left_top = vec!["securityAuth".into()];
+            summary.ui_activity_bar_right_bottom = vec!["fileExplorer".into(), "lock".into()];
+            summary.ui_activity_bar_hidden_items = vec!["processManager".into()];
+            summary.ui_activity_bar_show_labels = true;
+            store.save_ui_layout_settings(&summary)
+        })
+        .unwrap();
+    sync(&source, &settings, &options);
+    sync(&target, &settings, &target_options);
+    let received = target
+        .request_fn(StoreDomain::CloudSync, |store| {
+            store.load_app_settings_summary()
+        })
+        .unwrap();
+    assert_eq!(received.ui_activity_bar_left_top, ["securityAuth"]);
+    assert_eq!(
+        received.ui_activity_bar_right_bottom,
+        ["fileExplorer", "lock"]
+    );
+    assert_eq!(received.ui_activity_bar_hidden_items, ["processManager"]);
+    assert!(received.ui_activity_bar_show_labels);
+}
+
 #[test]
 fn all_categories_off_never_constructs_an_invalid_remote_adapter() {
     let dir = TestConfigDir::new("nyaterm-selected-disabled");
