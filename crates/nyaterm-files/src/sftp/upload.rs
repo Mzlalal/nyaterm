@@ -6,13 +6,14 @@ use super::upload_runtime::{
 };
 use super::upload_source::UploadReader;
 use super::{
-    SftpPathCodec, SftpTransferControl, await_sftp_request, sftp_error_category,
-    sftp_timestamp_secs, sftp_upload_buffer_size,
+    SftpPathCodec, SftpTransferControl, await_sftp_request, await_sftp_request_with_deadline,
+    sftp_error_category, sftp_timestamp_secs, sftp_upload_buffer_size,
 };
 use crate::sftp_transfer_types::{SftpTransferOptions, SftpTransferProgress};
 use russh_sftp::client::SftpSession;
 use russh_sftp::protocol::{FileAttributes, OpenFlags};
 use std::path::Path;
+use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
 /// Records the upload phase and queued byte count without logging paths or server text.
@@ -157,6 +158,8 @@ where
     let mut uncertain = false;
     let mut drained = false;
     let mut bytes = 0_u64;
+    // A high-level write can wait for several packets or for SSH queue progress.
+    let write_deadline = Duration::from_secs(u64::from(options.upload_timeout_secs()) + 60);
     let result = async {
         if before.is_some() {
             let truncated = await_sftp_request(
@@ -189,7 +192,12 @@ where
             if read == 0 {
                 break;
             }
-            let written = await_sftp_request(control, remote.write_all(&buffer[..read])).await;
+            let written = await_sftp_request_with_deadline(
+                control,
+                write_deadline,
+                remote.write_all(&buffer[..read]),
+            )
+            .await;
             uncertain = written
                 .as_ref()
                 .err()
@@ -207,7 +215,8 @@ where
                 item_count_total: None,
             });
         }
-        let flushed = await_sftp_request(control, remote.flush()).await;
+        let flushed =
+            await_sftp_request_with_deadline(control, write_deadline, remote.flush()).await;
         uncertain = flushed
             .as_ref()
             .err()
@@ -267,7 +276,7 @@ where
     // timeout is permanently unsafe even if a later request could succeed.
     if !drained {
         for _ in 0..=64 {
-            match await_sftp_request(control, remote.flush()).await {
+            match await_sftp_request_with_deadline(control, write_deadline, remote.flush()).await {
                 Ok(()) => {
                     drained = true;
                     break;

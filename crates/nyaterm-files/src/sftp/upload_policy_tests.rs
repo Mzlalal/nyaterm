@@ -327,17 +327,6 @@ fn existing_dangling_symlinks_are_destination_conflicts_without_opening() -> any
 #[test]
 fn an_unacknowledged_create_is_not_reclassified_as_a_destination_conflict() -> anyhow::Result<()> {
     let (service, files) = service("UTF-8");
-    service
-        .compatibility
-        .as_ref()
-        .unwrap()
-        .cache
-        .lock()
-        .unwrap()
-        .as_ref()
-        .unwrap()
-        .sftp
-        .set_timeout(1);
     {
         let mut peer = files.lock().unwrap();
         peer.replace_on_open = Some(b"other writer".to_vec());
@@ -352,7 +341,9 @@ fn an_unacknowledged_create_is_not_reclassified_as_a_destination_conflict() -> a
             source,
             "/target",
             SftpTransferControl::new(),
-            SftpTransferOptions::default().with_max_retries(3),
+            SftpTransferOptions::default()
+                .with_max_retries(3)
+                .with_upload_timeout_secs(1),
             false,
             |_| {},
         )

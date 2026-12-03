@@ -727,6 +727,7 @@ impl NyaTermApp {
             "transfer-download-threads" => self.set_transfer_download_threads(value, cx),
             "transfer-upload-threads" => self.set_transfer_upload_threads(value, cx),
             "transfer-max-retries" => self.set_transfer_max_retries(value, cx),
+            "transfer-sftp-upload-timeout" => self.set_transfer_sftp_upload_timeout(value, cx),
             "transfer-buffer-size" => self.set_transfer_buffer_size(value, cx),
             "transfer-internal-editor-font-size" => {
                 self.set_transfer_internal_editor_font_size(value.clamp(8, 72) as u16, cx)

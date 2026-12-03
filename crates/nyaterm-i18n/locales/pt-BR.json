@@ -4344,6 +4344,8 @@
     "timestampFormatHelp": "Use HH:mm:ss, [HH:mm:ss.SSS] ou AAAA-MM-DD HH:mm:ss. Tokens suportados: AAAA, AA, MM, M, DD, D, HH, H, mm, m, ss, s, SSS, SS, S.",
     "title": "Configurações",
     "transfer": "Transferência",
+    "sftpUploadTimeout": "Tempo limite de solicitações de envio SFTP",
+    "sftpUploadTimeoutDesc": "Tempo máximo de espera por uma resposta do servidor durante um envio. Aplica-se a novos envios.",
     "transferBufferSize": "Tamanho do buffer (KiB)",
     "transferBufferSizeDesc": "Tamanho único do bloco de solicitação SFTP em kibibytes. Use 256 KiB para transferências LAN.",
     "translation": "Traduzir",

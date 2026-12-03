@@ -149,4 +149,15 @@ impl SftpSessionFactory {
         }
         Ok(session)
     }
+
+    /// Apply an upload job's request budget even when compatibility mode reuses a channel.
+    pub(super) async fn open_for_upload(&self, config: Config) -> anyhow::Result<OpenSftpSession> {
+        let seconds = config.request_timeout_secs;
+        let session = self.open_with_config(config).await?;
+        if session.persistent {
+            // The compatibility operation holds its channel gate until cleanup.
+            session.sftp.set_timeout(seconds);
+        }
+        Ok(session)
+    }
 }

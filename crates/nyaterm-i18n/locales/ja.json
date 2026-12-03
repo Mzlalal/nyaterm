@@ -4344,6 +4344,8 @@
     "timestampFormatHelp": "HH:mm:ss、[HH:mm:ss.SSS]、または YYYY-MM-DD HH:mm:ss を使用します。対応トークン: YYYY, YY, MM, M, DD, D, HH, H, mm, m, ss, s, SSS, SS, S。",
     "title": "設定",
     "transfer": "転送",
+    "sftpUploadTimeout": "SFTP アップロード要求のタイムアウト",
+    "sftpUploadTimeoutDesc": "アップロード時にサーバーの応答を待つ上限です。新規アップロードに適用されます。",
     "transferBufferSize": "バッファサイズ (KiB)",
     "transferBufferSizeDesc": "SFTP リクエスト 1 回あたりのブロックサイズ（KiB）。LAN 転送では 256 KiB を使用してください。",
     "translation": "翻訳",

@@ -22,3 +22,4 @@
 | [016 更换默认应用图标](016-default-logo.md) | 已实现 |
 | [017 排查 SFTP 上传中途停滞](017-sftp-upload-stall.md) | 首次失败诊断已修复，待原会话复测 |
 | [018 延长 SFTP 上传写入确认时限](018-sftp-upload-timeout.md) | 已在原会话复现，待新版复测 |
+| [019 支持设置 SFTP 上传请求超时](019-sftp-upload-timeout-setting.md) | 已接入传输高级设置 |

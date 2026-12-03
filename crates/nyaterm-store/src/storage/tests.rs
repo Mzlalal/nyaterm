@@ -4412,6 +4412,7 @@ fn app_settings_summary_reads_and_updates_host_key_policy() {
     assert_eq!(summary.transfer_download_threads, 5);
     assert_eq!(summary.transfer_upload_threads, 4);
     assert_eq!(summary.transfer_max_retries, 6);
+    assert_eq!(summary.transfer_sftp_upload_timeout_secs, 30);
     assert_eq!(summary.transfer_buffer_size, 64);
     assert_eq!(summary.transfer_default_file_permissions, "664");
     assert!(!summary.transfer_preserve_timestamps);
@@ -4507,6 +4508,7 @@ fn app_settings_summary_reads_and_updates_host_key_policy() {
     transfer_update.transfer_download_threads = 2;
     transfer_update.transfer_upload_threads = 6;
     transfer_update.transfer_max_retries = 3;
+    transfer_update.transfer_sftp_upload_timeout_secs = 75;
     transfer_update.transfer_buffer_size = 128;
     transfer_update.transfer_default_file_permissions = "755".to_string();
     transfer_update.transfer_preserve_timestamps = true;
@@ -4524,6 +4526,7 @@ fn app_settings_summary_reads_and_updates_host_key_policy() {
     assert_eq!(updated.transfer_download_threads, 2);
     assert_eq!(updated.transfer_upload_threads, 6);
     assert_eq!(updated.transfer_max_retries, 3);
+    assert_eq!(updated.transfer_sftp_upload_timeout_secs, 75);
     assert_eq!(updated.transfer_buffer_size, 128);
     assert_eq!(updated.transfer_default_file_permissions, "755");
     assert!(updated.transfer_preserve_timestamps);
@@ -4567,6 +4570,11 @@ fn app_settings_summary_reads_and_updates_host_key_policy() {
     assert_eq!(
         json_path(&stored, &["transfer", "max_transfer_retries"]).and_then(|value| value.as_u64()),
         Some(3)
+    );
+    assert_eq!(
+        json_path(&stored, &["transfer", "sftp_upload_timeout_secs"])
+            .and_then(|value| value.as_u64()),
+        Some(75)
     );
     assert_eq!(
         json_path(&stored, &["transfer", "transfer_buffer_size"]).and_then(|value| value.as_u64()),

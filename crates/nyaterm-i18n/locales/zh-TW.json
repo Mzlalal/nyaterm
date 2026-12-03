@@ -4344,6 +4344,8 @@
     "timestampFormatHelp": "可使用 HH:mm:ss、[HH:mm:ss.SSS] 或 YYYY-MM-DD HH:mm:ss。支援標記：YYYY、YY、MM、M、DD、D、HH、H、mm、m、ss、s、SSS、SS、S。",
     "title": "設定",
     "transfer": "傳輸",
+    "sftpUploadTimeout": "SFTP 上傳請求逾時",
+    "sftpUploadTimeoutDesc": "上傳時等待伺服器回應的時限。適用於新發起的上傳。",
     "transferBufferSize": "緩衝區大小 (KiB)",
     "transferBufferSizeDesc": "單個 SFTP 請求塊大小（KiB）。區域網建議使用 256 KiB。",
     "translation": "翻譯",

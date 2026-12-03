@@ -483,6 +483,10 @@ impl NyaTermApp {
     }
 
     fn ensure_transfer_inputs(&mut self, cx: &mut Context<Self>) {
+        use nyaterm_core::models::settings::{
+            MAX_SFTP_UPLOAD_TIMEOUT_SECS, MIN_SFTP_UPLOAD_TIMEOUT_SECS,
+        };
+
         let summary = self.settings.summary().clone();
         for (id, value, min, max, step) in [
             (
@@ -528,6 +532,20 @@ impl NyaTermApp {
                 cx,
             );
         }
+
+        self.ensure_number_input(
+            "settings.number.transfer-sftp-upload-timeout",
+            &summary.transfer_sftp_upload_timeout_secs.to_string(),
+            NyaNumberInputOptions::default()
+                .range(
+                    f64::from(MIN_SFTP_UPLOAD_TIMEOUT_SECS),
+                    f64::from(MAX_SFTP_UPLOAD_TIMEOUT_SECS),
+                )
+                .step(1.0)
+                .decimal_places(0)
+                .suffix(t!("common.seconds")),
+            cx,
+        );
 
         for (id, value, placeholder) in [
             (

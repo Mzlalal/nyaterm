@@ -474,6 +474,7 @@
       "transfer_download_threads": "local",
       "transfer_upload_threads": "local",
       "transfer_max_retries": "local",
+      "transfer_sftp_upload_timeout_secs": "local",
       "transfer_buffer_size": "local",
       "transfer_default_file_permissions": "local",
       "transfer_preserve_timestamps": "local",

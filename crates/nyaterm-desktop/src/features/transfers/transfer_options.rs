@@ -2,10 +2,12 @@ use crate::features::NyaTermApp;
 use nyaterm_files::sftp_transfer_types::SftpTransferOptions;
 
 impl NyaTermApp {
+    /// Take a snapshot of device settings for a newly submitted transfer.
     pub(in crate::features) fn sftp_transfer_options(&self) -> SftpTransferOptions {
         SftpTransferOptions::default()
             .with_buffer_size_bytes(self.settings.summary().transfer_buffer_size as usize * 1024)
             .with_max_retries(self.settings.summary().transfer_max_retries)
+            .with_upload_timeout_secs(self.settings.summary().transfer_sftp_upload_timeout_secs)
             .with_preserve_timestamps(self.settings.summary().transfer_preserve_timestamps)
             .with_default_file_permissions(
                 &self.settings.summary().transfer_default_file_permissions,

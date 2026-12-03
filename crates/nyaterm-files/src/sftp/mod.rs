@@ -353,6 +353,11 @@ async fn close_sftp_session(session: OpenSftpSession) {
 
 async fn close_upload_session(session: OpenSftpSession, runtime: &UploadRuntime) {
     if runtime.retry_ready() {
+        if session.persistent {
+            session
+                .sftp
+                .set_timeout(SftpClientConfig::default().request_timeout_secs);
+        }
         close_sftp_session(session).await;
         return;
     }
@@ -2427,7 +2432,7 @@ impl SftpService {
                 anyhow::ensure!(upload_state.retry_ready(), UploadRetryUnsafe);
                 let result = async {
                     let session = factory
-                        .open_with_config(
+                        .open_for_upload(
                             TransferParameters::new(&options, &config.sftp).upload_client_config(),
                         )
                         .await?;
@@ -2529,7 +2534,7 @@ impl SftpService {
                 anyhow::ensure!(upload_state.retry_ready(), UploadRetryUnsafe);
                 let result = async {
                     let session = factory
-                        .open_with_config(
+                        .open_for_upload(
                             TransferParameters::new(&options, &config.sftp).upload_client_config(),
                         )
                         .await?;
@@ -2686,7 +2691,7 @@ impl SftpService {
                 anyhow::ensure!(upload_state.retry_ready(), UploadRetryUnsafe);
                 let result = async {
                     let session = factory
-                        .open_with_config(
+                        .open_for_upload(
                             TransferParameters::new(path_options.transfer_options(), &config.sftp)
                                 .upload_client_config(),
                         )
@@ -3218,9 +3223,18 @@ async fn await_sftp_request<T, E: Into<anyhow::Error>>(
     control: &SftpTransferControl,
     operation: impl Future<Output = Result<T, E>>,
 ) -> anyhow::Result<T> {
+    await_sftp_request_with_deadline(control, Duration::from_secs(60), operation).await
+}
+
+/// Bound the operation independently of the protocol client's per-packet deadline.
+async fn await_sftp_request_with_deadline<T, E: Into<anyhow::Error>>(
+    control: &SftpTransferControl,
+    deadline: Duration,
+    operation: impl Future<Output = Result<T, E>>,
+) -> anyhow::Result<T> {
     control.wait_if_paused().await?;
     control
-        .until_cancelled(tokio::time::timeout(Duration::from_secs(60), operation))
+        .until_cancelled(tokio::time::timeout(deadline, operation))
         .await?
         .map_err(|error| anyhow::Error::new(error).context("SFTP request stalled"))?
         .map_err(Into::into)

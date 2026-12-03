@@ -432,6 +432,16 @@ impl SettingsFeatureState {
     pub(in crate::features) fn set_transfer_max_retries(&mut self, value: u32) {
         self.summary.transfer_max_retries = value.clamp(0, 10);
     }
+    /// Store a bounded SFTP upload request deadline in the current settings draft.
+    pub(in crate::features) fn set_transfer_sftp_upload_timeout(&mut self, value: u32) {
+        use nyaterm_core::models::settings::{
+            MAX_SFTP_UPLOAD_TIMEOUT_SECS, MIN_SFTP_UPLOAD_TIMEOUT_SECS,
+        };
+
+        self.summary.transfer_sftp_upload_timeout_secs =
+            value.clamp(MIN_SFTP_UPLOAD_TIMEOUT_SECS, MAX_SFTP_UPLOAD_TIMEOUT_SECS);
+    }
+
     pub(in crate::features) fn set_transfer_buffer_size(&mut self, value: u32) {
         self.summary.transfer_buffer_size = value.clamp(8, 256);
     }

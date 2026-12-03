@@ -51,6 +51,12 @@ impl SettingsPanel {
                 ))
                 .child(settings_form_row(
                     palette,
+                    t!("settings.sftpUploadTimeout"),
+                    Some(SharedString::from(t!("settings.sftpUploadTimeoutDesc"))),
+                    self.existing_number_input_box("settings.number.transfer-sftp-upload-timeout"),
+                ))
+                .child(settings_form_row(
+                    palette,
                     t!("settings.transferBufferSize"),
                     Some(SharedString::from(t!("settings.transferBufferSizeDesc"))),
                     self.existing_number_input_box("settings.number.transfer-buffer-size"),

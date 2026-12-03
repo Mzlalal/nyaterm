@@ -276,6 +276,16 @@ impl NyaTermApp {
         self.save_transfer_settings("transfer retry setting saved", cx);
     }
 
+    /// Save the SFTP request deadline used by newly submitted uploads.
+    pub(in crate::features) fn set_transfer_sftp_upload_timeout(
+        &mut self,
+        value: u32,
+        cx: &mut Context<Self>,
+    ) {
+        self.settings.set_transfer_sftp_upload_timeout(value);
+        self.save_transfer_settings("SFTP upload request deadline saved", cx);
+    }
+
     pub(in crate::features) fn set_transfer_buffer_size(
         &mut self,
         value: u32,

@@ -1,4 +1,7 @@
 pub mod progress;
+use nyaterm_core::models::settings::{
+    DEFAULT_SFTP_UPLOAD_TIMEOUT_SECS, MAX_SFTP_UPLOAD_TIMEOUT_SECS, MIN_SFTP_UPLOAD_TIMEOUT_SECS,
+};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -47,6 +50,7 @@ pub const SFTP_TRANSFER_MAX_DIRECTORY_UPLOAD_THREADS: usize = 10;
 pub struct SftpTransferOptions {
     pub buffer_size: usize,
     pub max_retries: u32,
+    upload_timeout_secs: u32,
     pub preserve_timestamps: bool,
     /// Permissions for newly created uploads; overwrites retain the original mode.
     pub default_file_mode: Option<u32>,
@@ -60,6 +64,7 @@ impl Default for SftpTransferOptions {
         Self {
             buffer_size: SFTP_TRANSFER_DEFAULT_BUFFER_SIZE,
             max_retries: 0,
+            upload_timeout_secs: DEFAULT_SFTP_UPLOAD_TIMEOUT_SECS,
             preserve_timestamps: false,
             default_file_mode: None,
             resume_broken_transfer: false,
@@ -70,6 +75,18 @@ impl Default for SftpTransferOptions {
 }
 
 impl SftpTransferOptions {
+    /// Set the request deadline for new SFTP upload channels, within the supported bounds.
+    pub fn with_upload_timeout_secs(mut self, seconds: u32) -> Self {
+        self.upload_timeout_secs =
+            seconds.clamp(MIN_SFTP_UPLOAD_TIMEOUT_SECS, MAX_SFTP_UPLOAD_TIMEOUT_SECS);
+        self
+    }
+
+    /// Return the request deadline in seconds for this upload.
+    pub fn upload_timeout_secs(&self) -> u32 {
+        self.upload_timeout_secs
+    }
+
     pub fn with_download_threads(mut self, threads: usize) -> Self {
         self.download_threads = threads.clamp(1, 10);
         self

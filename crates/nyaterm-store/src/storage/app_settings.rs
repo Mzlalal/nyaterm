@@ -5,7 +5,10 @@
 //! [`AppSettingsSummary`]; document keys, field names and defaults are
 //! unchanged.
 
-use nyaterm_core::models::settings::{DEFAULT_UI_LANGUAGE, TerminalWrapMode};
+use nyaterm_core::models::settings::{
+    DEFAULT_SFTP_UPLOAD_TIMEOUT_SECS, DEFAULT_UI_LANGUAGE, MAX_SFTP_UPLOAD_TIMEOUT_SECS,
+    MIN_SFTP_UPLOAD_TIMEOUT_SECS, TerminalWrapMode,
+};
 use nyaterm_core::models::window_decoration::WindowDecoration;
 use nyaterm_core::models::window_material::{WindowMaterial, default_window_background_opacity};
 use nyaterm_core::themes::appearance::{ThemeMode, default_dark_theme, default_light_theme};
@@ -650,6 +653,12 @@ impl ConnectionStore {
                 .clamp(1, 10),
             transfer_max_retries: json_u32(&value, &["transfer", "max_transfer_retries"], 2)
                 .min(10),
+            transfer_sftp_upload_timeout_secs: json_u32(
+                &value,
+                &["transfer", "sftp_upload_timeout_secs"],
+                DEFAULT_SFTP_UPLOAD_TIMEOUT_SECS,
+            )
+            .clamp(MIN_SFTP_UPLOAD_TIMEOUT_SECS, MAX_SFTP_UPLOAD_TIMEOUT_SECS),
             transfer_buffer_size: json_u32(&value, &["transfer", "transfer_buffer_size"], 32)
                 .clamp(8, 256),
             transfer_default_file_permissions: normalize_transfer_file_permissions(&json_string(
@@ -1002,6 +1011,15 @@ impl ConnectionStore {
             &mut value,
             &["transfer", "max_transfer_retries"],
             serde_json::Value::from(settings.transfer_max_retries.min(10)),
+        );
+        set_nested_json_value(
+            &mut value,
+            &["transfer", "sftp_upload_timeout_secs"],
+            serde_json::Value::from(
+                settings
+                    .transfer_sftp_upload_timeout_secs
+                    .clamp(MIN_SFTP_UPLOAD_TIMEOUT_SECS, MAX_SFTP_UPLOAD_TIMEOUT_SECS),
+            ),
         );
         set_nested_json_value(
             &mut value,

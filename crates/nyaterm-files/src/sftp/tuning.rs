@@ -9,6 +9,7 @@ pub(super) struct TransferParameters {
     pub(super) reads: usize,
     pub(super) writes: usize,
     packet: usize,
+    upload_timeout_secs: u32,
 }
 
 impl TransferParameters {
@@ -30,6 +31,7 @@ impl TransferParameters {
                 manual.unwrap_or(2048_usize.div_ceil(request_kib).clamp(8, 16))
             },
             packet: request_kib * 1024,
+            upload_timeout_secs: options.upload_timeout_secs(),
         }
     }
 
@@ -45,12 +47,8 @@ impl TransferParameters {
 
     /// Builds the session budget for direct uploads, including their queued WRITE replies.
     pub(super) fn upload_client_config(self) -> Config {
-        // A WRITE deadline starts when the SSH channel accepts the packet. On
-        // slower links the channel can buffer several packets still in transit.
-        const UPLOAD_REQUEST_TIMEOUT_SECS: u64 = 30;
-
         Config {
-            request_timeout_secs: UPLOAD_REQUEST_TIMEOUT_SECS,
+            request_timeout_secs: u64::from(self.upload_timeout_secs),
             ..self.client_config()
         }
     }

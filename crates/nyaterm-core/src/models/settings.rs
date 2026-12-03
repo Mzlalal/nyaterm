@@ -3,6 +3,17 @@ pub mod panel_visibility;
 
 /// Interface locale used when the user has not selected a language.
 pub const DEFAULT_UI_LANGUAGE: &str = "zh-CN";
+/// Default deadline in seconds for a request on an SFTP upload channel.
+pub const DEFAULT_SFTP_UPLOAD_TIMEOUT_SECS: u32 = 30;
+/// Smallest selectable SFTP upload request deadline.
+pub const MIN_SFTP_UPLOAD_TIMEOUT_SECS: u32 = 1;
+/// Largest selectable SFTP upload request deadline.
+pub const MAX_SFTP_UPLOAD_TIMEOUT_SECS: u32 = 120;
+
+/// Return the default when loading a settings summary written by an older version.
+const fn default_sftp_upload_timeout_secs() -> u32 {
+    DEFAULT_SFTP_UPLOAD_TIMEOUT_SECS
+}
 
 /// Display policy only; applications retain control of the terminal's VT modes.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize, PartialEq, Eq, Default)]
@@ -681,6 +692,9 @@ pub struct AppSettingsSummary {
     pub transfer_download_threads: u32,
     pub transfer_upload_threads: u32,
     pub transfer_max_retries: u32,
+    /// Device-local request deadline for newly submitted SFTP uploads.
+    #[serde(default = "default_sftp_upload_timeout_secs")]
+    pub transfer_sftp_upload_timeout_secs: u32,
     pub transfer_buffer_size: u32,
     pub transfer_default_file_permissions: String,
     pub transfer_preserve_timestamps: bool,
@@ -955,6 +969,7 @@ impl Default for AppSettingsSummary {
             transfer_download_threads: 3,
             transfer_upload_threads: 3,
             transfer_max_retries: 2,
+            transfer_sftp_upload_timeout_secs: DEFAULT_SFTP_UPLOAD_TIMEOUT_SECS,
             transfer_buffer_size: 32,
             transfer_default_file_permissions: "644".to_string(),
             transfer_preserve_timestamps: true,
