@@ -2428,7 +2428,7 @@ impl SftpService {
                 let result = async {
                     let session = factory
                         .open_with_config(
-                            TransferParameters::new(&options, &config.sftp).client_config(),
+                            TransferParameters::new(&options, &config.sftp).upload_client_config(),
                         )
                         .await?;
                     let bytes = async {
@@ -2530,7 +2530,7 @@ impl SftpService {
                 let result = async {
                     let session = factory
                         .open_with_config(
-                            TransferParameters::new(&options, &config.sftp).client_config(),
+                            TransferParameters::new(&options, &config.sftp).upload_client_config(),
                         )
                         .await?;
                     let bytes = async {
@@ -2688,7 +2688,7 @@ impl SftpService {
                     let session = factory
                         .open_with_config(
                             TransferParameters::new(path_options.transfer_options(), &config.sftp)
-                                .client_config(),
+                                .upload_client_config(),
                         )
                         .await?;
                     let sftp = Arc::clone(&session.sftp);
@@ -4012,7 +4012,7 @@ where
             context.path_options.transfer_options(),
             &context.factory.config.sftp,
         )
-        .client_config(),
+        .upload_client_config(),
     )
     .await?;
 

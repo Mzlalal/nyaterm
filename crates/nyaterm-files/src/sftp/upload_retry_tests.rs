@@ -922,6 +922,33 @@ fn link_retries_verify_the_link_and_referent_but_ignore_access_time() -> anyhow:
     Ok(())
 }
 
+/// An upload must finish when its queued writes take longer than the regular request deadline.
+#[test]
+fn upload_waits_for_acknowledgements_past_the_regular_request_deadline() -> anyhow::Result<()> {
+    let (options, _) = options(SftpDuplicateDecision::Overwrite, 0);
+    let parameters =
+        super::TransferParameters::new(options.transfer_options(), &Default::default());
+    let (service, files) = service_with_config("UTF-8", parameters.upload_client_config(), None);
+    let root = tempfile::tempdir()?;
+    let local = root.path().join("source");
+    let payload = vec![105; 1024 * 1024];
+    std::fs::write(&local, &payload)?;
+    // Delay WRITE acknowledgements beyond the shared client's default without blocking OPEN or STAT.
+    let delay = std::time::Duration::from_secs(parameters.client_config().request_timeout_secs + 1);
+    files.lock().unwrap().request_delay.insert(6, delay);
+
+    let result = service.upload_path_with_progress_and_path_options(
+        &local,
+        "/file",
+        SftpTransferControl::new(),
+        options,
+        |_| {},
+    )?;
+    assert_eq!(result.bytes, payload.len() as u64);
+    assert_eq!(files.lock().unwrap().contents[b"/file".as_slice()], payload);
+    Ok(())
+}
+
 /// A mid-upload timeout must remain visible after retry safety checks run.
 #[test]
 fn an_unacknowledged_write_timeout_cannot_be_cleared_by_a_later_flush() -> anyhow::Result<()> {

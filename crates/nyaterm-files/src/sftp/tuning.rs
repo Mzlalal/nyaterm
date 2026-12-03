@@ -43,6 +43,18 @@ impl TransferParameters {
         }
     }
 
+    /// Builds the session budget for direct uploads, including their queued WRITE replies.
+    pub(super) fn upload_client_config(self) -> Config {
+        // A WRITE deadline starts when the SSH channel accepts the packet. On
+        // slower links the channel can buffer several packets still in transit.
+        const UPLOAD_REQUEST_TIMEOUT_SECS: u64 = 30;
+
+        Config {
+            request_timeout_secs: UPLOAD_REQUEST_TIMEOUT_SECS,
+            ..self.client_config()
+        }
+    }
+
     pub(super) fn for_directory(self, workers: usize) -> Self {
         // Charge a full range allocation per slot, including ready, ordered replies.
         let slots = (32 * 1024 * 1024 / workers.max(1) / (2 * self.payload)).max(1);
