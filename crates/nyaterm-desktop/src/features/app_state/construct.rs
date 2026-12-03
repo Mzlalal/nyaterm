@@ -552,6 +552,7 @@ impl NyaTermApp {
     }
 
     #[cfg(test)]
+    /// Builds the default test app with English labels backed by the test store.
     pub fn new(
         runtime: AppRuntime,
         stores: crate::entities::UiStoreHandles,
@@ -562,6 +563,19 @@ impl NyaTermApp {
             portable_key_path: runtime.portable_key_path().map(ToOwned::to_owned),
         })
         .expect("spawn test store runtime");
+        // Seed the same language in the database that the test app will read.
+        // Draft validation compares the startup settings with the stored summary.
+        store_runtime
+            .blocking_client()
+            .request_fn(nyaterm_store::StoreDomain::Settings, |store| {
+                let mut settings = store.load_app_settings_summary()?;
+                if settings.language == nyaterm_core::models::settings::DEFAULT_UI_LANGUAGE {
+                    settings.language = "en".to_owned();
+                    store.save_general_settings(&settings)?;
+                }
+                Ok(())
+            })
+            .expect("seed the default test locale");
         Self::new_with_test_store(runtime, stores, &store_runtime, cx)
     }
 
