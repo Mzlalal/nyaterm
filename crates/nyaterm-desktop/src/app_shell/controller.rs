@@ -55,7 +55,7 @@ mod app_icon;
 #[cfg(windows)]
 mod windows_app_icon;
 
-pub(crate) use app_icon::{app_icon_image, change_app_icon};
+pub(crate) use app_icon::{app_icon_controls, app_icon_image, change_app_icon, select_app_icon};
 use auto_sync::AutoSyncCoordinator;
 #[cfg(test)]
 use bootstrap::should_enable_startup_screen_lock;

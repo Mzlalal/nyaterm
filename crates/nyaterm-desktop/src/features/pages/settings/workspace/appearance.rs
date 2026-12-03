@@ -213,13 +213,14 @@ impl SettingsPanel {
             ))
     }
 
-    /// Show the active branding preview and the immediate profile-local actions.
+    /// Show the active icon and let the user apply a selected replacement.
     fn app_icon_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        use crate::app_shell::{app_icon_image, change_app_icon};
+        use crate::app_shell::{app_icon_controls, change_app_icon, select_app_icon};
         use crate::features::view_widgets::nyaterm_app_icon;
 
         let palette = self.theme_palette();
-        let custom = app_icon_image(cx).is_some();
+        let (chosen, custom, busy) = app_icon_controls(cx);
+        let has_selection = chosen.is_some();
         settings_form_section(
             palette,
             Some(t!("settings.appIcon")),
@@ -230,22 +231,34 @@ impl SettingsPanel {
                 .items_center()
                 .gap_3()
                 .child(nyaterm_app_icon(palette, 40., cx))
-                .child(appearance_icon_text_button(
-                    palette,
-                    "appearance-app-icon-select",
-                    "icons/conn/folder.svg",
-                    t!("settings.appIconSelect"),
-                    |_, window, cx| change_app_icon(false, window, cx),
-                ))
-                .when(custom, |row| {
-                    row.child(appearance_icon_text_button(
-                        palette,
+                .child(
+                    nyaterm_ui::NyaButton::new(
+                        "appearance-app-icon-select",
+                        t!("settings.appIconSelect"),
+                    )
+                    .form_control()
+                    .icon("icons/conn/folder.svg")
+                    .disabled(busy)
+                    .on_click(|_, _, cx| select_app_icon(cx)),
+                )
+                .when_some(chosen, |row, name| {
+                    row.child(div().max_w(px(220.)).truncate().child(name))
+                })
+                .child(
+                    nyaterm_ui::NyaButton::new("appearance-app-icon-apply", t!("common.apply"))
+                        .form_control()
+                        .disabled(busy || !has_selection)
+                        .on_click(|_, window, cx| change_app_icon(false, window, cx)),
+                )
+                .child(
+                    nyaterm_ui::NyaButton::new(
                         "appearance-app-icon-reset",
-                        "icons/fe/delete.svg",
                         t!("settings.appIconReset"),
-                        |_, window, cx| change_app_icon(true, window, cx),
-                    ))
-                }),
+                    )
+                    .form_control()
+                    .disabled(busy || !(custom || has_selection))
+                    .on_click(|_, window, cx| change_app_icon(true, window, cx)),
+                ),
         )
     }
 

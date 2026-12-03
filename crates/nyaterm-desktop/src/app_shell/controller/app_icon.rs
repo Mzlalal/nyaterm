@@ -18,6 +18,7 @@ const APP_ICON_FILE: &str = "app-icon.png";
 pub(super) struct AppIconState {
     pub(super) image: Option<AppIcon>,
     busy: bool,
+    draft: Option<PathBuf>,
     #[cfg(windows)]
     pub(super) windows: Option<super::windows_app_icon::WindowIcons>,
 }
@@ -39,7 +40,58 @@ pub(crate) fn app_icon_image(cx: &App) -> Option<Arc<RenderImage>> {
         .map(|icon| icon.render.clone())
 }
 
-/// Import a selected image or reset branding. Concurrent requests are serialized per profile.
+/// Read the active icon controls without opening files or changing branding.
+pub(crate) fn app_icon_controls(cx: &App) -> (Option<String>, bool, bool) {
+    let Some(controller) = cx.try_global::<DesktopControllerGlobal>() else {
+        return (None, false, true);
+    };
+    let state = &controller.0.read(cx).app_icon;
+    let chosen = state
+        .draft
+        .as_ref()
+        .and_then(|path| path.file_name())
+        .map(|name| name.to_string_lossy().into_owned());
+    (chosen, state.image.is_some(), state.busy)
+}
+
+/// Stage a local image path for Apply. Dismissed pickers preserve the current selection.
+pub(crate) fn select_app_icon(cx: &mut App) {
+    let Some(controller) = cx
+        .try_global::<DesktopControllerGlobal>()
+        .map(|global| global.0.clone())
+    else {
+        return;
+    };
+    controller.update(cx, |controller, cx| {
+        if controller.app_icon.busy {
+            return;
+        }
+        controller.app_icon.busy = true;
+        cx.refresh_windows();
+        let picker = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: None,
+        });
+        cx.spawn(async move |this, cx| {
+            let selected = match picker.await {
+                Ok(Ok(Some(paths))) => paths.into_iter().next(),
+                _ => None,
+            };
+            let _ = this.update(cx, |controller, cx| {
+                controller.app_icon.busy = false;
+                if let Some(path) = selected {
+                    controller.app_icon.draft = Some(path);
+                }
+                cx.refresh_windows();
+            });
+        })
+        .detach();
+    });
+}
+
+/// Apply the staged selection or reset branding. Only one disk update may run per profile.
 pub(crate) fn change_app_icon(reset: bool, window: &mut Window, cx: &mut App) {
     let Some(controller) = cx
         .try_global::<DesktopControllerGlobal>()
@@ -49,47 +101,40 @@ pub(crate) fn change_app_icon(reset: bool, window: &mut Window, cx: &mut App) {
     };
     let origin = window.window_handle();
     controller.update(cx, |controller, cx| {
-        if controller.app_icon.busy {
+        let state = &mut controller.app_icon;
+        if state.busy || (!reset && state.draft.is_none()) {
             return;
         }
-        controller.app_icon.busy = true;
+        if reset && state.image.is_none() {
+            state.draft = None;
+            cx.refresh_windows();
+            return;
+        }
+        let source = if reset { None } else { state.draft.clone() };
+        state.busy = true;
+        cx.refresh_windows();
         let path = controller.runtime.config_dir().join(APP_ICON_FILE);
-        let picker = (!reset).then(|| cx.prompt_for_paths(PathPromptOptions {
-            files: true,
-            directories: false,
-            multiple: false,
-            prompt: None,
-        }));
         cx.spawn(async move |this, cx| {
-            // A canceled picker must leave the prior icon on disk and on screen.
-            let source = if let Some(picker) = picker {
-                match picker.await {
-                    Ok(Ok(Some(paths))) => paths.into_iter().next(),
-                    _ => None,
+            let result = cx.background_spawn(async move {
+                let icon = save_app_icon(&path, source)?;
+                #[cfg(windows)]
+                if let Err(error) = super::windows_app_icon::sync_desktop_icon(
+                    &path, icon.as_ref().map(|icon| icon.png.as_ref())
+                ) {
+                    tracing::warn!(reset, error = %error, "could not update the desktop shortcut icon");
                 }
-            } else {
-                None
-            };
-            let result = if reset || source.is_some() {
-                Some(cx.background_spawn(async move {
-                    let icon = save_app_icon(&path, source)?;
-                    #[cfg(windows)]
-                    if let Err(error) = super::windows_app_icon::sync_desktop_icon(
-                        &path, icon.as_ref().map(|icon| icon.png.as_ref())
-                    ) {
-                        tracing::warn!(reset, error = %error, "could not update the desktop shortcut icon");
-                    }
-                    Ok::<_, anyhow::Error>(icon)
-                }).await)
-            } else {
-                None
-            };
+                Ok::<_, anyhow::Error>(icon)
+            }).await;
             let _ = this.update(cx, |controller, cx| {
                 controller.app_icon.busy = false;
                 match result {
-                    Some(Ok(icon)) => controller.apply_app_icon(icon, cx),
-                    Some(Err(error)) => {
+                    Ok(icon) => {
+                        controller.app_icon.draft = None;
+                        controller.apply_app_icon(icon, cx);
+                    }
+                    Err(error) => {
                         tracing::warn!(reset, error = %error, "could not save app icon");
+                        cx.refresh_windows();
                         let _ = origin.update(cx, |_, window, cx| {
                             use nyaterm_ui::notification::NyaNotificationWindowExt as _;
                             window.notify_operation(
@@ -100,7 +145,6 @@ pub(crate) fn change_app_icon(reset: bool, window: &mut Window, cx: &mut App) {
                             );
                         });
                     }
-                    None => {}
                 }
             });
         }).detach();
