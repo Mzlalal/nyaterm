@@ -41,9 +41,9 @@ pub(crate) fn app_icon_image(cx: &App) -> Option<Arc<RenderImage>> {
 }
 
 /// Read the active icon controls without opening files or changing branding.
-pub(crate) fn app_icon_controls(cx: &App) -> (Option<String>, bool, bool) {
+pub(crate) fn app_icon_controls(cx: &App) -> (Option<String>, bool) {
     let Some(controller) = cx.try_global::<DesktopControllerGlobal>() else {
-        return (None, false, true);
+        return (None, true);
     };
     let state = &controller.0.read(cx).app_icon;
     let chosen = state
@@ -51,7 +51,7 @@ pub(crate) fn app_icon_controls(cx: &App) -> (Option<String>, bool, bool) {
         .as_ref()
         .and_then(|path| path.file_name())
         .map(|name| name.to_string_lossy().into_owned());
-    (chosen, state.image.is_some(), state.busy)
+    (chosen, state.busy)
 }
 
 /// Stage a local image path for Apply. Dismissed pickers preserve the current selection.
@@ -103,11 +103,6 @@ pub(crate) fn change_app_icon(reset: bool, window: &mut Window, cx: &mut App) {
     controller.update(cx, |controller, cx| {
         let state = &mut controller.app_icon;
         if state.busy || (!reset && state.draft.is_none()) {
-            return;
-        }
-        if reset && state.image.is_none() {
-            state.draft = None;
-            cx.refresh_windows();
             return;
         }
         let source = if reset { None } else { state.draft.clone() };

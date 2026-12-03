@@ -219,7 +219,7 @@ impl SettingsPanel {
         use crate::features::view_widgets::nyaterm_app_icon;
 
         let palette = self.theme_palette();
-        let (chosen, custom, busy) = app_icon_controls(cx);
+        let (chosen, busy) = app_icon_controls(cx);
         let has_selection = chosen.is_some();
         settings_form_section(
             palette,
@@ -256,7 +256,7 @@ impl SettingsPanel {
                         t!("settings.appIconReset"),
                     )
                     .form_control()
-                    .disabled(busy || !(custom || has_selection))
+                    .disabled(busy)
                     .on_click(|_, window, cx| change_app_icon(true, window, cx)),
                 ),
         )

@@ -63,17 +63,28 @@ impl Drop for WindowIcons {
 impl DesktopController {
     /// Switch native windows before releasing the previous icons.
     pub(super) fn update_windows_branding(&mut self, cx: &mut Context<Self>) {
-        let icons =
-            self.app_icon
-                .image
-                .as_ref()
-                .and_then(|icon| match WindowIcons::new(&icon.png) {
-                    Ok(icons) => Some(icons),
-                    Err(error) => {
-                        tracing::warn!(%error, "could not prepare the application window icon");
-                        None
-                    }
-                });
+        // Set both native sizes explicitly so Windows can refresh the taskbar icon.
+        const DEFAULT_WINDOW_ICON: &[u8] = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../nyaterm-app/resources/icons/256x256.png"
+        ));
+
+        let png = self
+            .app_icon
+            .image
+            .as_ref()
+            .map_or(DEFAULT_WINDOW_ICON, |icon| icon.png.as_ref());
+        let icons = match WindowIcons::new(png) {
+            Ok(icons) => Some(icons),
+            Err(error) => {
+                tracing::warn!(
+                    %error,
+                    custom = self.app_icon.image.is_some(),
+                    "could not prepare the application window icon"
+                );
+                None
+            }
+        };
         if icons.is_some() || self.app_icon.windows.is_some() {
             for entry in self.windows.values() {
                 let _ = entry.handle.update(cx, |_, window, _| {
@@ -256,4 +267,54 @@ fn read_wide_path(buffer: &[u16]) -> String {
         .position(|unit| *unit == 0)
         .unwrap_or(buffer.len());
     String::from_utf16_lossy(&buffer[..end])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ShortcutCom, read_wide_path, update_shortcut};
+    use std::os::windows::ffi::OsStrExt as _;
+    use std::path::Path;
+    use windows::Win32::System::Com::{
+        CLSCTX_INPROC_SERVER, CoCreateInstance, IPersistFile, STGM_READ,
+    };
+    use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
+    use windows::core::{Interface as _, PCWSTR};
+
+    /// Verify that reset replaces a profile icon on a native Windows shortcut.
+    #[test]
+    fn reset_restores_the_bundled_shortcut_icon() -> anyhow::Result<()> {
+        let _com = ShortcutCom::enter()?;
+        let directory = tempfile::tempdir()?;
+        let shortcut = directory.path().join("app.lnk");
+        let executable = std::env::current_exe()?;
+        let custom = directory.path().join("app-icon.ico");
+        let bundled = directory.path().join("icon.ico");
+        let wide = |path: &Path| {
+            path.as_os_str()
+                .encode_wide()
+                .chain([0])
+                .collect::<Vec<_>>()
+        };
+        let link: IShellLinkW =
+            unsafe { CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)? };
+        let persist: IPersistFile = link.cast()?;
+        // The test link points to the running test executable and stays under a temporary folder.
+        unsafe {
+            link.SetPath(PCWSTR(wide(&executable).as_ptr()))?;
+            link.SetIconLocation(PCWSTR(wide(&custom).as_ptr()), 0)?;
+            persist.Save(PCWSTR(wide(&shortcut).as_ptr()), true)?;
+        }
+
+        update_shortcut(&shortcut, &executable, &custom, false, &bundled)?;
+
+        let mut location = [0; 1024];
+        let mut index = -1;
+        unsafe {
+            persist.Load(PCWSTR(wide(&shortcut).as_ptr()), STGM_READ)?;
+            link.GetIconLocation(&mut location, &mut index)?;
+        }
+        assert_eq!(Path::new(&read_wide_path(&location)), bundled);
+        assert_eq!(index, 0);
+        Ok(())
+    }
 }
