@@ -10,6 +10,34 @@ export type ChangelogRelease = {
 
 const changelogReleasesEn: ChangelogRelease[] = [
   {
+    version: '[2.0.10] - 2026-12-04',
+    sections: [
+      {
+        title: 'Added',
+        items: [
+          'Group saved accounts under shared credential prompt rules and link terminal credentials to a saved account.',
+          'Archive SSH upload batches and show the remote destination for dropped files and queued uploads.',
+          'Use a GitHub Gist preset for connections and authentication, with optional toolbar sync and backup.',
+          'Customize the application icon, open the remote file sidebar by shortcut, and clear individual bindings.',
+        ],
+      },
+      {
+        title: 'Changed',
+        items: [
+          'Use the fork installer identity and icon, default to Simplified Chinese, and revise default shortcuts.',
+          'Simplify terminal, recording, monitoring and connection menus. Remove Baidu, Alibaba and Youdao translation providers.',
+        ],
+      },
+      {
+        title: 'Fixed',
+        items: [
+          'Preserve the first SFTP upload error, reconnect before a safe retry, and give slower servers more time to acknowledge writes.',
+          'Render the Windows installer at the display DPI.',
+        ],
+      },
+    ],
+  },
+  {
     version: '[2.0.9] - 2026-11-29',
     sections: [
       {
@@ -2933,6 +2961,34 @@ const changelogReleasesEn: ChangelogRelease[] = [
 ];
 
 const changelogReleasesZhCN: ChangelogRelease[] = [
+  {
+    version: '[2.0.10] - 2026-12-04',
+    sections: [
+      {
+        title: '新增',
+        items: [
+          '将多个已保存账号加入同一凭据组，共享提示规则。终端凭据也可引用已保存账号。',
+          '支持将 SSH 批量上传打包，并在拖放上传和传输队列中显示远程目标。',
+          '新增 GitHub Gist 连接与认证同步预设，支持选择同步和备份左右工具栏。',
+          '支持自定义应用图标、用快捷键打开远程文件侧栏，以及清空单项快捷键。',
+        ],
+      },
+      {
+        title: '变更',
+        items: [
+          '使用 fork 的安装包标识和默认图标。首次启动默认使用简体中文，并调整工作区快捷键。',
+          '精简终端、录制、监控和连接编辑菜单。移除百度、阿里及有道翻译服务。',
+        ],
+      },
+      {
+        title: '修复',
+        items: [
+          '保留首次 SFTP 上传错误，安全重试前先重连，并为较慢的服务器留出更多写入确认时间。',
+          '让 Windows 安装器按显示器 DPI 渲染。',
+        ],
+      },
+    ],
+  },
   {
     version: '[2.0.9] - 2026-11-29',
     sections: [

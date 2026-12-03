@@ -1,7 +1,7 @@
 # Changelog
 
 Notable changes are grouped by release tag. Unreleased entries, when present,
-cover changes after the latest tag, v2.0.9. Dates follow tagged commits;
+cover changes after the latest tag, v2.0.10. Dates follow tagged commits;
 a tag may exist before its GitHub Release is published.
 
 Version 2.x is the native GPUI desktop application. Version 1.x entries describe
@@ -12,12 +12,25 @@ are preserved from the original changelog and may retain historical release date
 The documentation site publishes the same releases in English and Simplified Chinese
 in `docs-site/src/data/changelogData.ts`; update both locations when preparing a release.
 
-## [Unreleased]
+## [2.0.10] - 2026-12-04
 
 ### Added
 
 - **credentials:** Select multiple saved accounts in one credential group to share prompt rules and enabled state. Terminal suggestions and protected password actions remain bound to each selected account.
 - **credentials:** Reference a saved account's current username and password from an explicitly configured terminal credential, or create a linked credential from an account's context menu. Prompt rules and enabled state remain independent; accounts are never automatically offered as credentials.
+- **files:** Optionally archive a batch of SSH uploads before extracting it remotely. Show the destination for dropped files and in the transfer queue.
+- **sync:** Select a GitHub Gist preset for connections and authentication, and opt in to syncing or backing up both toolbars.
+- **workspace:** Customize the application icon, open the remote file sidebar with a shortcut, and clear individual shortcut bindings.
+
+### Changed
+
+- Use the fork installer identity and bundled icon. Default to Simplified Chinese on first launch and revise the default workspace shortcuts.
+- Simplify selected terminal, recording, monitoring and connection editor menus. Remove the Baidu, Alibaba and Youdao translation providers.
+
+### Fixed
+
+- Keep the first SFTP upload error visible and reconnect before retrying a verified target. Allow slower servers more time to acknowledge writes.
+- Render the Windows installer at the display's DPI.
 
 ### Compatibility
 
