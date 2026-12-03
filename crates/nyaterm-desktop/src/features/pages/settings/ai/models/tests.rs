@@ -169,8 +169,20 @@ fn model_rows_wrap_without_losing_names_controls_or_natural_height(cx: &mut Test
             let control = cx.debug_bounds(selector).unwrap();
             // The first row is taller than the viewport only at the extreme 100px width.
             if control.bottom() <= px(200.) {
+                // Resolve hover and redraw after width changes before pressing the control.
+                cx.simulate_mouse_move(control.center(), None, Modifiers::default());
+                cx.update(|window, cx| {
+                    _ = window.draw(cx);
+                });
+                let control = cx.debug_bounds(selector).unwrap();
+                let previous_clicks = clicks.borrow().len();
                 cx.simulate_click(control.center(), Modifiers::default());
                 cx.run_until_parked();
+                assert_eq!(
+                    clicks.borrow().len(),
+                    previous_clicks + 1,
+                    "{selector} at {width}px"
+                );
                 assert_eq!(clicks.borrow().last().unwrap(), selector);
             }
         }

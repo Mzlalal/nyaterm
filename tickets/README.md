@@ -25,3 +25,4 @@
 | [019 支持设置 SFTP 上传请求超时](019-sftp-upload-timeout-setting.md) | 已接入传输高级设置 |
 | [020 选择图标后等待应用](020-apply-app-icon.md) | 已实现 |
 | [021 恢复默认应用图标](021-reset-app-icon.md) | 已实现 |
+| [022 修复发布前的桌面测试](022-desktop-release-tests.md) | 本地验证中 |

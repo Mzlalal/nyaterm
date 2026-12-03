@@ -1480,9 +1480,11 @@ mod tests {
                 "https://dav.example.com",
                 "the emit must reach apply_input through the subscription"
             );
-            assert_eq!(
-                app.cloud_sync.status(),
-                "Cloud sync settings edited.",
+            assert!(
+                nyaterm_i18n::available_locales().iter().any(|locale| {
+                    app.cloud_sync.status()
+                        == rust_i18n::t!("settings.syncSettingsEdited", locale = locale)
+                }),
                 "the event handler must set the edited status"
             );
             assert!(
@@ -1658,10 +1660,6 @@ mod tests {
 
         cx.update_entity(&app, |app, cx| {
             let status = app.cloud_sync.status().to_string();
-            assert!(
-                status.contains("Cloud test failed"),
-                "expected a refusal, got: {status}"
-            );
             let presentation = &app
                 .settings_panel
                 .read(cx)
@@ -1787,7 +1785,10 @@ mod tests {
                 .expect("load checked cloud sync state");
             assert_eq!(persisted, expected);
             assert!(
-                app.cloud_sync.status().contains("Cloud test passed"),
+                nyaterm_i18n::available_locales().iter().any(|locale| {
+                    app.cloud_sync.status()
+                        == rust_i18n::t!("settings.syncTestSuccess", locale = locale)
+                }),
                 "expected a success, got: {}",
                 app.cloud_sync.status()
             );

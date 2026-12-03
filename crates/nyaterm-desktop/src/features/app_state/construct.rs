@@ -566,7 +566,7 @@ impl NyaTermApp {
     }
 
     #[cfg(test)]
-    /// Builds a GPUI test fixture with a fixed locale for assertions on visible text.
+    /// Builds a GPUI test fixture from the same persisted settings used by reload and apply.
     pub(crate) fn new_with_test_store(
         runtime: AppRuntime,
         stores: crate::entities::UiStoreHandles,
@@ -580,12 +580,11 @@ impl NyaTermApp {
             crate::test_support::TestConfigDir::from_path(runtime.data_dir().to_path_buf());
         let store_ui = store_runtime.ui_client();
         let store_blocking = store_runtime.blocking_client();
-        let mut bootstrap = store_blocking
+        let bootstrap = store_blocking
             .request(0, LoadBootstrap)
             .expect("receive test bootstrap")
             .outcome
             .expect("load test bootstrap");
-        bootstrap.settings.language = "en".into();
         let workspace_id = bootstrap
             .workspace_restore
             .most_recent()
