@@ -495,13 +495,13 @@ pub(super) fn needs_remote(
     }))
 }
 
-pub(super) fn apply_and_publish(
+fn apply_preview(
     store: &StoreBlockingClient,
     settings: &CloudSyncSettings,
     options: &LocalCloudSyncOptions,
     preview: Preview,
     control: &CloudSyncOperationControl,
-) -> Result<SyncReport, CloudSyncError> {
+) -> Result<(SyncReport, String, Vec<String>), CloudSyncError> {
     if settings.selection.is_empty() {
         return Err(CloudSyncError::Disabled);
     }
@@ -567,6 +567,37 @@ pub(super) fn apply_and_publish(
         })
         .map_err(store_error)?;
     let deferred = record.deferred.iter().map(field_label).collect();
+    let report = SyncReport {
+        conflicts,
+        deferred,
+        kept: Vec::new(),
+        verified: true,
+        published: false,
+        publication_error: None,
+    };
+    Ok((report, key, preview.legacy_inputs))
+}
+
+pub(super) fn apply_locally(
+    store: &StoreBlockingClient,
+    settings: &CloudSyncSettings,
+    options: &LocalCloudSyncOptions,
+    preview: Preview,
+    control: &CloudSyncOperationControl,
+) -> Result<SyncReport, CloudSyncError> {
+    let (report, _, _) = apply_preview(store, settings, options, preview, control)?;
+    Ok(report)
+}
+
+pub(super) fn apply_and_publish(
+    store: &StoreBlockingClient,
+    settings: &CloudSyncSettings,
+    options: &LocalCloudSyncOptions,
+    preview: Preview,
+    control: &CloudSyncOperationControl,
+) -> Result<SyncReport, CloudSyncError> {
+    let (mut report, key, legacy_inputs) =
+        apply_preview(store, settings, options, preview, control)?;
     let outcome = super::cloud_sync_provider::with_remote(
         store,
         settings,
@@ -582,19 +613,12 @@ pub(super) fn apply_and_publish(
                 options,
                 &control.remote(remote),
                 &key,
-                &preview.legacy_inputs,
+                &legacy_inputs,
                 control,
             )
         },
     );
-    let mut report = SyncReport {
-        conflicts,
-        deferred,
-        kept: Vec::new(),
-        verified: outcome.is_ok(),
-        published: false,
-        publication_error: None,
-    };
+    report.verified = outcome.is_ok();
     match outcome {
         Ok(published) => report.published = published,
         Err(error) => report.publication_error = Some(error.to_string()),

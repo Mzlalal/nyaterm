@@ -35,6 +35,7 @@ impl SettingsPanel {
         let palette = self.theme_palette();
         let mut rows = div().flex().flex_col().gap_3();
         if self.cloud_sync.settings().provider == "github_gist" {
+            rows = rows.child(div().text_sm().child(t!("settings.syncGistRestoreHint")));
             rows = rows.child(
                 NyaButton::new(
                     "gist-connections-authentication",

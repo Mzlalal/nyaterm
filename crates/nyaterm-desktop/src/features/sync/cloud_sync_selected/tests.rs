@@ -1,4 +1,4 @@
-use super::{apply_and_publish, destination, preview};
+use super::{apply_and_publish, apply_locally, destination, preview};
 use crate::test_support::{TestConfigDir, blocking_test_store};
 use nyaterm_core::sync_schema::selection::{CloudSyncCategory, CloudSyncSelection};
 use nyaterm_core::{CloudSyncError, CloudSyncSettings, LocalCloudSyncOptions, SavedConnection};
@@ -183,6 +183,80 @@ fn selected_sync_round_trips_activity_bar_layout() {
     );
     assert_eq!(received.ui_activity_bar_hidden_items, ["processManager"]);
     assert!(received.ui_activity_bar_show_labels);
+}
+
+#[test]
+fn selected_preview_restores_connections_and_layout_without_publishing() {
+    use nyaterm_core::cloud_sync::CloudSyncRemote as _;
+
+    let remote = TestConfigDir::new("nyaterm-restore-only-remote");
+    let source_dir = TestConfigDir::new("nyaterm-restore-only-source");
+    let target_dir = TestConfigDir::new("nyaterm-restore-only-target");
+    let (source, mut settings, options) = setup(&source_dir, &remote);
+    let (target, _, target_options) = setup(&target_dir, &remote);
+    settings
+        .selection
+        .set(CloudSyncCategory::ActivityLayout, true);
+    for store in [&source, &target] {
+        let settings = settings.clone();
+        store
+            .request_fn(StoreDomain::CloudSync, move |store| {
+                store.save_cloud_sync_settings(settings)
+            })
+            .unwrap();
+    }
+    source
+        .request_fn(StoreDomain::CloudSync, |store| {
+            store.save_password(serde_json::from_value(
+                json!({"id":"account", "name":"Shared account", "password":"fixture-secret"}),
+            )?)?;
+            let connection = serde_json::from_value(json!({
+                "id":"server", "name":"Server", "type":"ssh", "host":"example.test",
+                "port":22, "username":"root", "auth":{"mode":"password","account_id":"account"}
+            }))?;
+            store.save_connection(&connection)?;
+            let mut summary = store.load_app_settings_summary()?;
+            summary.ui_activity_bar_left_top = vec!["securityAuth".into()];
+            store.save_ui_layout_settings(&summary)
+        })
+        .unwrap();
+    sync(&source, &settings, &options);
+    let backend = nyaterm_core::LocalDirectoryRemote::new(remote.path());
+    let remote_objects = || {
+        backend
+            .list_files("space/sync")
+            .unwrap()
+            .into_iter()
+            .map(|path| {
+                let content = backend.read_if_exists(&path).unwrap().unwrap();
+                (path, content)
+            })
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let before = remote_objects();
+    assert!(!before.is_empty());
+    for _ in 0..2 {
+        let control = Default::default();
+        let plan = preview(&target, &settings, &target_options, &control).unwrap();
+        let report = apply_locally(&target, &settings, &target_options, plan, &control).unwrap();
+        assert!(report.verified);
+        assert!(!report.published);
+        assert!(report.deferred.is_empty());
+        assert_eq!(remote_objects(), before);
+    }
+    let (connection, summary) = target
+        .request_fn(StoreDomain::CloudSync, |store| {
+            Ok((
+                store.get_connection("server")?.unwrap(),
+                store.load_app_settings_summary()?,
+            ))
+        })
+        .unwrap();
+    assert_eq!(
+        connection.auth.unwrap().account_id.as_deref(),
+        Some("account")
+    );
+    assert_eq!(summary.ui_activity_bar_left_top, ["securityAuth"]);
 }
 
 #[test]

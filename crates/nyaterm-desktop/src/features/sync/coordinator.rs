@@ -69,3 +69,18 @@ pub(super) fn apply_and_publish(
         _ => Err(CloudSyncError::LocalChangedDuringSync),
     }
 }
+
+pub(super) fn apply_locally(
+    store: &StoreBlockingClient,
+    settings: &CloudSyncSettings,
+    options: &LocalCloudSyncOptions,
+    preview: Preview,
+    control: &CloudSyncOperationControl,
+) -> Result<SyncReport, CloudSyncError> {
+    match preview {
+        Preview::Selected(preview) if super::uses_selected_sync(settings) => {
+            cloud_sync_selected::apply_locally(store, settings, options, *preview, control)
+        }
+        _ => Err(CloudSyncError::LocalChangedDuringSync),
+    }
+}

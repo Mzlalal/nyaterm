@@ -17,6 +17,12 @@ enum PreviewDecision {
     Conflicts(Vec<(usize, usize)>),
 }
 
+#[derive(Clone, Copy)]
+enum ApplyMode {
+    Local,
+    Publish,
+}
+
 impl NyaTermApp {
     pub(in crate::features) fn submit_store_request_with_password_rotation<R>(
         &mut self,
@@ -112,10 +118,14 @@ impl NyaTermApp {
         true
     }
     pub(in crate::features) fn run_cloud_sync_v3_preview(&mut self, cx: &mut Context<Self>) {
-        self.run_cloud_sync_v3_job(false, None, cx);
+        self.run_cloud_sync_v3_job(None, None, cx);
     }
     pub(in crate::features) fn apply_cloud_sync_v3_preview(&mut self, cx: &mut Context<Self>) {
-        self.run_cloud_sync_v3_job(true, None, cx);
+        self.run_cloud_sync_v3_job(Some(ApplyMode::Publish), None, cx);
+    }
+
+    pub(in crate::features) fn apply_cloud_sync_preview_locally(&mut self, cx: &mut Context<Self>) {
+        self.run_cloud_sync_v3_job(Some(ApplyMode::Local), None, cx);
     }
     /// Applies every staged conflict decision in one background job.
     pub(in crate::features) fn resolve_cloud_sync_v3_preview_batch(
@@ -123,20 +133,26 @@ impl NyaTermApp {
         decisions: Vec<(usize, usize)>,
         cx: &mut Context<Self>,
     ) {
-        self.run_cloud_sync_v3_job(false, Some(PreviewDecision::Conflicts(decisions)), cx);
+        self.run_cloud_sync_v3_job(None, Some(PreviewDecision::Conflicts(decisions)), cx);
     }
 
     fn run_cloud_sync_v3_job(
         &mut self,
-        apply: bool,
+        apply: Option<ApplyMode>,
         resolution: Option<PreviewDecision>,
         cx: &mut Context<Self>,
     ) {
         let started_at = std::time::Instant::now();
+        let local_only = matches!(apply, Some(ApplyMode::Local));
+        let trigger = if local_only {
+            "manual_provider_pull"
+        } else {
+            "manual_push"
+        };
         if self.block_cloud_sync_for_settings_draft(cx) {
             return;
         }
-        let replacement = if apply {
+        let replacement = if apply.is_some() {
             let Some(lease) = self
                 .begin_configuration_replacement("settings.syncCloseActiveSessionBeforePull", cx)
             else {
@@ -149,7 +165,7 @@ impl NyaTermApp {
         if !self.begin_cloud_sync_snapshot_job(cx) {
             return;
         }
-        let previous = if apply || resolution.is_some() {
+        let previous = if apply.is_some() || resolution.is_some() {
             self.cloud_sync.take_v4_preview()
         } else {
             None
@@ -184,16 +200,14 @@ impl NyaTermApp {
                 .map_err(|_| CloudSyncError::LocalChangedDuringSync)?;
             let options =
                 super::jobs::load_cloud_sync_options(&store, &runtime, &settings, &state)?;
-            let result = if apply {
+            let result = if let Some(mode) = apply {
                 let preview = previous.ok_or(CloudSyncError::LocalChangedDuringSync)?;
-                cloud_sync_v4::apply_and_publish(
-                    &store,
-                    &settings,
-                    &options,
-                    preview,
-                    &worker_control,
-                )
-                .map(JobResult::Applied)?
+                let execute = match mode {
+                    ApplyMode::Local => cloud_sync_v4::apply_locally,
+                    ApplyMode::Publish => cloud_sync_v4::apply_and_publish,
+                };
+                execute(&store, &settings, &options, preview, &worker_control)
+                    .map(JobResult::Applied)?
             } else if let Some(decision) = resolution {
                 let mut preview = previous.ok_or(CloudSyncError::LocalChangedDuringSync)?;
                 match decision {
@@ -251,16 +265,37 @@ impl NyaTermApp {
                             .complete_job(state, t!("settings.syncV3PreviewReady").to_string());
                     }
                     Ok((JobResult::Applied(report), state)) => {
-                        this.cloud_sync.complete_job(state, report.status_message());
+                        let status = if local_only {
+                            t!(
+                                "settings.syncAppliedLocally",
+                                conflicts = report.conflicts,
+                                deferred = report.deferred.len()
+                            )
+                            .to_string()
+                        } else {
+                            report.status_message()
+                        };
+                        this.cloud_sync.complete_job(state, status.clone());
                         // A finished manual sync must land in the history list;
                         // otherwise the panel tells the user "no conflicts and
                         // no successful sync" while the status bar just said
                         // the apply was verified.
-                        let entry = report.history_entry(
-                            "manual_push",
-                            Some(this.cloud_sync.settings().provider.clone()),
-                            Some(started_at.elapsed().as_millis() as u64),
-                        );
+                        let duration = Some(started_at.elapsed().as_millis() as u64);
+                        let provider = Some(this.cloud_sync.settings().provider.clone());
+                        let entry = if local_only {
+                            let outcome = if report.conflicts > 0 || !report.deferred.is_empty() {
+                                "conflict"
+                            } else {
+                                "success"
+                            };
+                            let mut entry = nyaterm_core::CloudSyncHistoryEntry::sync(
+                                outcome, trigger, provider, None, status,
+                            );
+                            entry.duration_ms = duration;
+                            entry
+                        } else {
+                            report.history_entry(trigger, provider, duration)
+                        };
                         this.queue_cloud_sync_history_refresh(Some(entry), cx);
                         this.refresh_store_from_runtime_and_sync_theme(cx);
                     }
@@ -268,7 +303,7 @@ impl NyaTermApp {
                         let message = error.to_string();
                         let entry = nyaterm_core::CloudSyncHistoryEntry::sync(
                             "failed",
-                            "manual_push",
+                            trigger,
                             Some(this.cloud_sync.settings().provider.clone()),
                             None,
                             message.clone(),

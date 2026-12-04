@@ -509,6 +509,15 @@ impl SettingsPanel {
         }
 
         if actions_enabled {
+            if crate::features::sync::uses_selected_sync(self.cloud_sync.settings()) {
+                content = content.child(settings_button(
+                    "sync-apply-locally",
+                    t!("settings.syncApplyLocally"),
+                    cx.listener(|this, _, _, cx| {
+                        this.with_app(cx, |app, cx| app.apply_cloud_sync_preview_locally(cx));
+                    }),
+                ));
+            }
             content = content.child(settings_button(
                 "sync-v3-apply",
                 t!("settings.syncV3Apply"),
