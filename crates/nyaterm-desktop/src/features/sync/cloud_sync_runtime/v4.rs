@@ -155,6 +155,8 @@ impl NyaTermApp {
             None
         };
         let settings = self.cloud_sync.settings().clone();
+        let gist_id =
+            (settings.provider == "github_gist").then(|| settings.github_gist.gist_id.clone());
         let runtime = self.runtime.clone();
         let store = self.store_blocking_client();
         let control = CloudSyncOperationControl::default();
@@ -233,6 +235,16 @@ impl NyaTermApp {
                     return;
                 }
                 match result {
+                    Ok((JobResult::Preview(_), _))
+                        if gist_id.as_ref().is_some_and(|id| {
+                            this.cloud_sync.settings().provider != "github_gist"
+                                || this.cloud_sync.github_gist_preview_changed(id)
+                        }) =>
+                    {
+                        this.cloud_sync.fail_job_with_status(
+                            CloudSyncError::LocalChangedDuringSync.to_string(),
+                        );
+                    }
                     Ok((JobResult::Preview(preview), state)) => {
                         this.cloud_sync.set_v4_preview(*preview);
                         this.cloud_sync

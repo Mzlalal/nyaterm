@@ -73,8 +73,10 @@ impl ConnectionStore {
         let mut value = self.load_settings_value()?;
         set_nested_json_value(&mut value, &["cloud_sync"], encrypted_value);
         // The legacy receipt belongs to the selected remote. Commit its
-        // invalidation together with the provider change, including on restart.
-        let state = if current.provider != merged.provider {
+        // invalidation together with a provider or Gist target change, including on restart.
+        let github_gist_changed = current.provider == "github_gist"
+            && current.github_gist.gist_id.trim() != merged.github_gist.gist_id.trim();
+        let state = if current.provider != merged.provider || github_gist_changed {
             let previous = self.load_cloud_sync_state()?;
             let reset = CloudSyncState {
                 device_id: previous.device_id,

@@ -141,7 +141,11 @@ impl CloudSyncFeatureState {
             return false;
         }
         self.focused_field = field;
-        *self.input_value_mut() = text;
+        if field == CloudSyncInputField::GithubGistId {
+            self.set_github_gist_id(text);
+        } else {
+            *self.input_value_mut() = text;
+        }
         self.status = t!("settings.syncSettingsEdited").to_string();
         true
     }
@@ -282,10 +286,10 @@ impl CloudSyncFeatureState {
         settings: CloudSyncSettings,
         secret_draft: CloudSyncSecretDraft,
     ) {
-        if self.settings.provider != settings.provider {
-            self.v4_preview = None;
-            self.conflict = None;
-            self.pending_resolution = None;
+        if self.settings.provider != settings.provider
+            || self.github_gist_preview_changed(&settings.github_gist.gist_id)
+        {
+            self.clear_remote_preview();
         }
         self.settings = settings;
         self.secret_draft = secret_draft;
@@ -371,12 +375,27 @@ impl CloudSyncFeatureState {
 
     pub(in crate::features) fn select_provider(&mut self, provider: &str) {
         if self.settings.provider != provider {
-            self.v4_preview = None;
-            self.conflict = None;
-            self.pending_resolution = None;
+            self.clear_remote_preview();
         }
         self.settings.provider = provider.to_string();
         self.status = t!("settings.syncProviderSetTo", provider = provider).to_string();
+    }
+
+    fn set_github_gist_id(&mut self, gist_id: String) {
+        if self.github_gist_preview_changed(&gist_id) {
+            self.clear_remote_preview();
+        }
+        self.settings.github_gist.gist_id = gist_id;
+    }
+
+    pub(super) fn github_gist_preview_changed(&self, gist_id: &str) -> bool {
+        self.settings.provider == "github_gist" && self.settings.github_gist.gist_id != gist_id
+    }
+
+    fn clear_remote_preview(&mut self) {
+        self.v4_preview = None;
+        self.conflict = None;
+        self.pending_resolution = None;
     }
 
     pub(in crate::features) fn toggle_enabled(&mut self) {
@@ -633,7 +652,7 @@ impl CloudSyncFeatureState {
     ) {
         self.github.cancel = None;
         self.secret_draft.github_token = access_token;
-        self.settings.github_gist.gist_id = gist_id;
+        self.set_github_gist_id(gist_id);
         self.github.auth = GithubGistAuthState {
             pending: false,
             login: Some(login),

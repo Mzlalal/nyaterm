@@ -5998,12 +5998,13 @@ fn cloud_sync_state_round_trips_and_reads_legacy_doc() {
 }
 
 #[test]
-fn provider_round_trip_resets_only_the_legacy_receipt_and_preserves_extensions() {
-    for legacy in [false, true] {
+fn remote_round_trip_resets_only_the_legacy_receipt_and_preserves_extensions() {
+    for (legacy, change_gist) in [(false, false), (true, false), (false, true), (true, true)] {
         let dir = TestTempDir::new("nyaterm-cloud-provider-receipt");
         let store = ConnectionStore::open(dir.path()).unwrap();
         let mut settings = store.load_cloud_sync_settings().unwrap();
-        settings.provider = "webdav".into();
+        settings.provider = if change_gist { "github_gist" } else { "webdav" }.into();
+        settings.github_gist.gist_id = "gist-a".into();
         store.save_cloud_sync_settings(settings.clone()).unwrap();
         let raw = serde_json::json!({
             "device_id":"stable-device", "last_synced_payload_hash":"old-payload",
@@ -6034,14 +6035,39 @@ fn provider_round_trip_resets_only_the_legacy_receipt_and_preserves_extensions()
         let baseline = store.load_cloud_sync_state().unwrap();
         // Editing or discarding a draft does not touch persisted state.
         let mut draft = settings.clone();
-        draft.provider = "github_gist".into();
+        if change_gist {
+            draft.github_gist.gist_id = "gist-b".into();
+        } else {
+            draft.provider = "github_gist".into();
+        }
         assert_eq!(store.load_cloud_sync_state().unwrap(), baseline);
         // Token/settings saves at the same destination retain the receipt.
-        settings.webdav.username = "rotated".into();
+        settings.github_gist.gist_id = " gist-a ".into();
+        if change_gist {
+            settings.github_gist.access_token = Some("fixture-token".into());
+        } else {
+            settings.webdav.username = "rotated".into();
+        }
         store.save_cloud_sync_settings(settings.clone()).unwrap();
         assert_eq!(store.load_cloud_sync_state().unwrap(), baseline);
-        for provider in ["github_gist", "webdav"] {
-            settings.provider = provider.into();
+        let targets = if change_gist {
+            ["gist-b", "gist-a"]
+        } else {
+            ["github_gist", "webdav"]
+        };
+        for (index, target) in targets.into_iter().enumerate() {
+            if index > 0 {
+                let mut fresh_receipt = raw.clone();
+                fresh_receipt["last_applied_remote_revision"] = "new-revision".into();
+                store
+                    .save_settings_doc_value(super::SETTINGS_CLOUD_SYNC_STATE, &fresh_receipt)
+                    .unwrap();
+            }
+            if change_gist {
+                settings.github_gist.gist_id = target.into();
+            } else {
+                settings.provider = target.into();
+            }
             store.save_cloud_sync_settings(settings.clone()).unwrap();
             let reset = store.load_cloud_sync_state().unwrap();
             assert_eq!(
@@ -6062,6 +6088,7 @@ fn provider_round_trip_resets_only_the_legacy_receipt_and_preserves_extensions()
         }
         drop(store);
         let reopened = ConnectionStore::open(dir.path()).unwrap();
+        assert_eq!(reopened.load_cloud_sync_settings().unwrap(), settings);
         assert_eq!(
             reopened.load_cloud_sync_state().unwrap().device_id,
             "stable-device"
@@ -6077,25 +6104,26 @@ fn provider_round_trip_resets_only_the_legacy_receipt_and_preserves_extensions()
 }
 
 #[test]
-fn invalid_legacy_receipt_prevents_a_partial_provider_save() {
+fn invalid_legacy_receipt_prevents_a_partial_remote_change() {
     let dir = TestTempDir::new("nyaterm-cloud-provider-invalid-receipt");
     let store = ConnectionStore::open(dir.path()).unwrap();
-    let before = store.load_cloud_sync_settings().unwrap();
+    let mut before = store.load_cloud_sync_settings().unwrap();
+    before.provider = "github_gist".into();
+    before.github_gist.gist_id = "gist-a".into();
+    store.save_cloud_sync_settings(before.clone()).unwrap();
     store
         .save_settings_doc_value(
             super::SETTINGS_CLOUD_SYNC_STATE,
             &serde_json::json!({"device_id":42}),
         )
         .unwrap();
-    let mut next = before.clone();
-    next.provider = if before.provider == "webdav" {
-        "github_gist"
-    } else {
-        "webdav"
+    for (provider, gist_id) in [("webdav", "gist-a"), ("github_gist", "gist-b")] {
+        let mut next = before.clone();
+        next.provider = provider.into();
+        next.github_gist.gist_id = gist_id.into();
+        assert!(store.save_cloud_sync_settings(next).is_err());
+        assert_eq!(store.load_cloud_sync_settings().unwrap(), before);
     }
-    .into();
-    assert!(store.save_cloud_sync_settings(next).is_err());
-    assert_eq!(store.load_cloud_sync_settings().unwrap(), before);
 }
 
 #[test]

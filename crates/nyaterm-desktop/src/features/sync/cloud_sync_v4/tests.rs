@@ -134,6 +134,35 @@ fn provider_edits_and_loaded_changes_invalidate_old_v4_previews() {
 }
 
 #[test]
+fn github_gist_target_edits_invalidate_old_previews() {
+    use crate::features::sync::CloudSyncFeatureState;
+    use crate::models::CloudSyncInputField;
+
+    let dir = TestConfigDir::new("nyaterm-gist-preview-state");
+    let remote = TestConfigDir::new("nyaterm-gist-preview-remote");
+    let (store, settings, options) = setup(&dir, &remote);
+    let mut gist_settings = settings.clone();
+    gist_settings.provider = "github_gist".into();
+    gist_settings.github_gist.gist_id = "gist-a".into();
+    let mut state = CloudSyncFeatureState::new(gist_settings.clone(), Default::default(), vec![]);
+
+    for load_settings in [false, true] {
+        state.replace_loaded(gist_settings.clone(), Default::default());
+        state.set_v4_preview(preview(&store, &settings, &options, &Default::default()).unwrap());
+        assert!(state.apply_input(CloudSyncInputField::GithubGistId, "gist-a".into()));
+        assert!(state.v4_summary().is_some());
+        if load_settings {
+            let mut next = gist_settings.clone();
+            next.github_gist.gist_id = "gist-b".into();
+            state.replace_loaded(next, Default::default());
+        } else {
+            assert!(state.apply_input(CloudSyncInputField::GithubGistId, "gist-b".into()));
+        }
+        assert!(state.v4_summary().is_none());
+    }
+}
+
+#[test]
 fn webdav_gist_webdav_round_trip_restores_manual_and_automatic_v4_without_old_v3_baselines() {
     use crate::features::sync::operation::AutoSyncOperationControls;
     use crate::features::sync::{AutoSyncRequest, AutoSyncResult, AutoSyncTrigger, run_auto_sync};
