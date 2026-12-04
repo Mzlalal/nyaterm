@@ -2034,6 +2034,38 @@ fn github_gist_http_backend_fetches_raw_url_for_truncated_file() {
 }
 
 #[test]
+fn github_gist_read_snapshot_reuses_document_and_rechecks_on_a_new_backend() {
+    let settings = GithubGistSyncSettings {
+        gist_id: "gist".into(),
+        access_token: Some("fixture".into()),
+    };
+    let response = |content: &str| SnippetHttpResponse {
+        status: 200,
+        body: serde_json::json!({"files":{"snapshot": {"content":content}}}).to_string(),
+    };
+    let client = RecordingSnippetHttpClient::new(vec![response("before"), response("after")]);
+    let backend = GithubGistHttpBackend::new(&settings, client.clone())
+        .unwrap()
+        .with_read_snapshot();
+    assert_eq!(backend.list_blob_names().unwrap(), ["snapshot"]);
+    assert_eq!(
+        backend.fetch_blob("snapshot").unwrap().as_deref(),
+        Some("before")
+    );
+    assert_eq!(backend.fetch_blob("absent").unwrap(), None);
+    assert!(backend.patch_blobs(BTreeMap::new()).is_err());
+    assert_eq!(client.requests().len(), 1);
+    let verification = GithubGistHttpBackend::new(&settings, client.clone())
+        .unwrap()
+        .with_read_snapshot();
+    assert_eq!(
+        verification.fetch_blob("snapshot").unwrap().as_deref(),
+        Some("after")
+    );
+    assert_eq!(client.requests().len(), 2);
+}
+
+#[test]
 fn github_gist_http_backend_retries_retryable_update_conflict() {
     let settings = GithubGistSyncSettings {
         gist_id: "gist-3".to_string(),

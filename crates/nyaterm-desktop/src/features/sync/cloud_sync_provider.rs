@@ -75,13 +75,18 @@ macro_rules! with_provider_remote {
                         NativeSnippetHttpClient::new()?,
                     )?,
                 )),
-                "github_gist" => Box::new(SnippetRemote::new(
-                    "github_gist",
-                    GithubGistHttpBackend::new(
+                "github_gist" => {
+                    let backend = GithubGistHttpBackend::new(
                         &$settings.github_gist,
                         NativeSnippetHttpClient::new()?,
-                    )?,
-                )),
+                    )?;
+                    let backend = if matches!($label, "selected_prepare" | "selected_verify") {
+                        backend.with_read_snapshot()
+                    } else {
+                        backend
+                    };
+                    Box::new(SnippetRemote::new("github_gist", backend))
+                }
                 provider => {
                     return Err(CloudSyncError::Remote(format!(
                         "cloud provider '{provider}' is not wired yet"

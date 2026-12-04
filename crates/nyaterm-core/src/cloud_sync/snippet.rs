@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
 
 use base64::{
     Engine,
@@ -205,6 +206,7 @@ pub struct GithubGistHttpBackend<C> {
     client: C,
     gist_id: String,
     access_token: crate::SecretString,
+    read_snapshot: Option<Mutex<Option<Arc<SnippetHttpDocument>>>>,
 }
 
 impl<C> GithubGistHttpBackend<C> {
@@ -226,7 +228,15 @@ impl<C> GithubGistHttpBackend<C> {
             client,
             gist_id,
             access_token,
+            read_snapshot: None,
         })
+    }
+
+    /// Pin the document for a single read operation. A new backend is required
+    /// to check for remote changes before applying a preview.
+    pub fn with_read_snapshot(mut self) -> Self {
+        self.read_snapshot = Some(Mutex::new(None));
+        self
     }
 }
 
@@ -235,7 +245,7 @@ where
     C: SnippetHttpClient,
 {
     fn fetch_blob(&self, filename: &str) -> Result<Option<String>, CloudSyncError> {
-        let document = self.fetch_document()?;
+        let document = self.read_document()?;
         let Some(file) = document.files.get(filename) else {
             return Ok(None);
         };
@@ -248,6 +258,11 @@ where
     }
 
     fn patch_blobs(&self, files: BTreeMap<String, Option<String>>) -> Result<(), CloudSyncError> {
+        if self.read_snapshot.is_some() {
+            return Err(CloudSyncError::Remote(
+                "GitHub Gist snapshot is read-only".into(),
+            ));
+        }
         let request = self.github_patch_request(github_gist_patch_body(files));
         let response = self.client.send(request.clone())?;
         if github_gist_update_conflict_is_retryable(response.status, &response.body) {
@@ -258,7 +273,7 @@ where
     }
 
     fn list_blob_names(&self) -> Result<Vec<String>, CloudSyncError> {
-        Ok(self.fetch_document()?.files.into_keys().collect())
+        Ok(self.read_document()?.files.keys().cloned().collect())
     }
 }
 
@@ -266,6 +281,21 @@ impl<C> GithubGistHttpBackend<C>
 where
     C: SnippetHttpClient,
 {
+    fn read_document(&self) -> Result<Arc<SnippetHttpDocument>, CloudSyncError> {
+        let Some(snapshot) = &self.read_snapshot else {
+            return self.fetch_document().map(Arc::new);
+        };
+        let mut snapshot = snapshot
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(document) = snapshot.as_ref() {
+            return Ok(Arc::clone(document));
+        }
+        let document = Arc::new(self.fetch_document()?);
+        *snapshot = Some(Arc::clone(&document));
+        Ok(document)
+    }
+
     fn fetch_document(&self) -> Result<SnippetHttpDocument, CloudSyncError> {
         let response = self.client.send(
             self.github_get_request(format!("https://api.github.com/gists/{}", self.gist_id)),
